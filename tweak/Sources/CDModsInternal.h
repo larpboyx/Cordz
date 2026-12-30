@@ -5,6 +5,12 @@
 // Shared internals between CDMods.m (cache/network/gateway/bridge) and
 // CDModsUI.m (hierarchy-scan mod apply paths).
 
+NS_ASSUME_NONNULL_BEGIN
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 BOOL CDModOn(NSString *modID);
 void CDModBump(NSString *modID);
 void CDModLog(NSString *line);
@@ -47,4 +53,9 @@ void CDShowImageViewer(UIImage *_Nullable image, NSString *_Nullable url,
 NSDate *_Nullable CDDateFromSnowflake(NSString *snowflake);
 NSString *CDRelativeTime(NSDate *date);
 NSString *CDNowPlayingText(void);
-void CDModsCaptureGatewayTask(NSURLSessionWebSocketTask *task);
+
+#ifdef __cplusplus
+}
+#endif
+
+NS_ASSUME_NONNULL_END

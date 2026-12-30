@@ -34,6 +34,19 @@ LUAMOD_API int luaopen_socket(lua_State *L) { lua_newtable(L); return 1; }
 LUAMOD_API int luaopen_ffi(lua_State *L) { lua_newtable(L); return 1; }
 LUAMOD_API int luaopen_wasm(lua_State *L) { lua_newtable(L); return 1; }
 }
+
+// lparser.cpp references Pluto::all_preloaded / all_constexpr, which point
+// at the preloaded_* / constexpr_* objects defined in the excluded library
+// files. Empty stand-ins (no functions, init opens an empty table) keep the
+// link satisfied without compiling io/http/socket/ffi/wasm into the tweak.
+namespace Pluto {
+static const luaL_Reg CDNoFuncs[] = {{nullptr, nullptr}};
+const PreloadedLibrary preloaded_http{PLUTO_HTTPLIBNAME, CDNoFuncs, &luaopen_http};
+const PreloadedLibrary preloaded_socket{PLUTO_SOCKETLIBNAME, CDNoFuncs, &luaopen_socket};
+const PreloadedLibrary preloaded_ffi{PLUTO_FFILIBNAME, CDNoFuncs, &luaopen_ffi};
+const PreloadedLibrary preloaded_wasm{PLUTO_WASMLIBNAME, CDNoFuncs, &luaopen_wasm};
+const ConstexprLibrary constexpr_io{"io", CDNoFuncs};
+} // namespace Pluto
 #else
 #define CD_PLUTO 0
 #endif
@@ -41,7 +54,8 @@ LUAMOD_API int luaopen_wasm(lua_State *L) { lua_newtable(L); return 1; }
 // Defined at the bottom of this file in both the Pluto and no-Pluto
 // branches; declared here for CDRuntimeStartPlugin, which stops any
 // already-running copy before starting.
-void CDRuntimeStopPlugin(NSString *pluginID);
+// C linkage: CDAstral.m declares these as plain C functions.
+extern "C" void CDRuntimeStopPlugin(NSString *pluginID);
 
 static NSMutableDictionary<NSString *, id> *CDRunning;
 static NSMutableArray<NSString *> *CDUnsupported;
@@ -57,7 +71,7 @@ static void CDNoteUnsupported(NSString *api, NSString *pluginID) {
   NSLog(@"[Cordz] %@", line);
 }
 
-NSString *CDRuntimeDescription(void) {
+extern "C" NSString *CDRuntimeDescription(void) {
 #if CD_PLUTO
   return @"Pluto 0.14.0 (clean-room astral.* shim)";
 #else
@@ -65,7 +79,7 @@ NSString *CDRuntimeDescription(void) {
 #endif
 }
 
-NSString *CDRuntimeDiagnostics(void) {
+extern "C" NSString *CDRuntimeDiagnostics(void) {
   NSMutableString *out = [NSMutableString string];
   [out appendFormat:@"Running plugins: %lu\n",
        (unsigned long)(CDRunning ? CDRunning.count : 0)];
@@ -2622,7 +2636,7 @@ static void CDInstallAstralTable(lua_State *L) {
   lua_setglobal(L, "astral");
 }
 
-BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
+extern "C" BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
   if (!CDRunning) CDRunning = [NSMutableDictionary dictionary];
   CDRuntimeStopPlugin(plugin.pluginID);
   NSString *mainPath = [plugin.directory
@@ -2700,7 +2714,7 @@ BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
   return YES;
 }
 
-void CDRuntimeStopPlugin(NSString *pluginID) {
+extern "C" void CDRuntimeStopPlugin(NSString *pluginID) {
   CDPluginContext *ctx = CDRunning[pluginID];
   if (!ctx) return;
   ctx.stopped = YES;
@@ -2731,7 +2745,7 @@ void CDRuntimeStopPlugin(NSString *pluginID) {
 
 #else // no Pluto
 
-BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
+extern "C" BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
   CDNoteUnsupported(@"runtime (built without Pluto)", plugin.pluginID);
   if (errorMessage)
     *errorMessage = @"This Cordz build has no Pluto runtime "
@@ -2739,7 +2753,7 @@ BOOL CDRuntimeStartPlugin(CDAstralPlugin *plugin, NSString **errorMessage) {
   return NO;
 }
 
-void CDRuntimeStopPlugin(NSString *pluginID) {
+extern "C" void CDRuntimeStopPlugin(NSString *pluginID) {
   [CDRunning removeObjectForKey:pluginID];
 }
 

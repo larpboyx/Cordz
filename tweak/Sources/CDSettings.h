@@ -5,7 +5,13 @@ NS_ASSUME_NONNULL_BEGIN
 // One version, everywhere. Bump this, version.txt and CHANGELOG.md together,
 // and add the new version's entry to +changelog — the What's New sheet then
 // shows itself on first load of that version (standing rule).
+#ifdef __cplusplus
+extern "C" {
+#endif
 extern NSString *const CDVersion;
+#ifdef __cplusplus
+}
+#endif
 
 @interface CDSettings : NSObject
 + (instancetype)shared;

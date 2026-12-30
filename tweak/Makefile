@@ -18,7 +18,8 @@ TWEAK_NAME := Cordz
 # Only the core interpreter + safe libraries compile in. The interpreter
 # mains (lua.cpp, luac.cpp) and the libraries that reach outside the sandbox
 # (io, os, http, socket, ffi, wasm) are excluded; CDAstralStubs.cpp provides
-# empty luaopen_* symbols so linit.cpp still links, and the runtime never
+# empty luaopen_* + preloaded_*/constexpr_io stand-ins (in
+# CDAstralRuntime.mm) so linit/lparser still link, and the runtime never
 # opens those libraries. Soup networking/process sources are excluded too.
 # Build with CORDZ_NO_PLUTO=1 to skip Pluto entirely (plugin import and
 # Diagnostics still work; plugins report the runtime as unavailable).
@@ -32,14 +33,25 @@ PLUTO_EXCLUDE := lua.cpp luac.cpp liolib.cpp loslib.cpp lhttplib.cpp \
 PLUTO_FILES := $(filter-out $(addprefix $(PLUTO_DIR)/,$(PLUTO_EXCLUDE)), \
 	$(wildcard $(PLUTO_DIR)/*.cpp))
 SOUP_DIR := $(PLUTO_DIR)/vendor/Soup/soup
+# CpuInfo.cpp stays IN: included Soup files (crypto, Bigint, Reader/Writer)
+# reference CpuInfo::CpuInfo() for SIMD dispatch, and its arm64/Apple path
+# needs no getauxval. The second block is Soup files nothing in the kept
+# Pluto/Soup closure references (verified by symbol closure over the
+# fetched sources); Scheduler/Worker/dnsResolver/IpAddr/memGuard were the
+# ones dragging in the excluded Socket/Process/netConfig symbols.
 SOUP_EXCLUDE := Process.cpp ProcessHandle.cpp SharedLibrary.cpp Server.cpp \
 	Socket.cpp SocketAddr.cpp SocketTlsEncrypter.cpp SocketTlsHandshaker.cpp \
 	HttpRequest.cpp HttpRequestTask.cpp ResolveIpAddrTask.cpp TrustStore.cpp \
 	X509Certchain.cpp X509Certificate.cpp X509RelativeDistinguishedName.cpp \
-	MacAddr.cpp CpuInfo.cpp ffi.cpp ffi_call_win_x64.cpp wasm.cpp \
+	MacAddr.cpp ffi.cpp ffi_call_win_x64.cpp wasm.cpp \
 	dnsHttpResolver.cpp dnsOsResolver.cpp dnsRawResolver.cpp \
 	dnsSmartResolver.cpp dnsUdpResolver.cpp netAdaptor.cpp netConfig.cpp \
-	netConnectTask.cpp netStatus.cpp
+	netConnectTask.cpp netStatus.cpp \
+	Capture.cpp DefaultRngInterface.cpp DetachedScheduler.cpp IpAddr.cpp \
+	LangDesc.cpp LexemeParser.cpp MimeMessage.cpp Mixed.cpp ParserState.cpp \
+	Pattern.cpp Range.cpp Rc4State.cpp Scheduler.cpp Task.cpp Worker.cpp \
+	dnsName.cpp dnsResolver.cpp dnsType.cpp dns_records.cpp ecc.cpp \
+	joaat.cpp memGuard.cpp parse_tree.cpp rflParser.cpp
 PLUTO_FILES += $(filter-out $(addprefix $(SOUP_DIR)/,$(SOUP_EXCLUDE)), \
 	$(wildcard $(SOUP_DIR)/*.cpp))
 # -std=c++17 lives only in Cordz_CCFLAGS below: PLUTO_CFLAGS flows into

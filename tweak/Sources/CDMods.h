@@ -12,8 +12,15 @@ NS_ASSUME_NONNULL_BEGIN
 // change the URL/method/body. If no template has been seen yet, the call
 // fails with a named reason in Diagnostics instead of guessing.
 
+// C linkage: CDAstralRuntime.mm (ObjC++) calls these; without extern "C"
+// the declarations get C++ mangling and fail to link against the .m
+// definitions.
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void CDModsInstall(void);
-void CDModsCaptureGatewayTask(id task);
+void CDModsCaptureGatewayTask(NSURLSessionWebSocketTask *task);
 void CDModsScan(UIWindow *window);
 void CDModsApply(void);
 NSString *CDModsDiagnostics(void);
@@ -101,5 +108,9 @@ void CDShowActionSheet(NSString *title, NSArray<NSString *> *actions,
                        void (^picked)(NSInteger index));
 BOOL CDHasPermissionBits(NSString *guildID, NSString *userID,
                          unsigned long long bits);
+
+#ifdef __cplusplus
+}
+#endif
 
 NS_ASSUME_NONNULL_END

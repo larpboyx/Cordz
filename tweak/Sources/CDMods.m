@@ -1218,18 +1218,32 @@ UIView *CDOverlayPill(UIView *host, NSString *modID, NSString *text,
       [(UIButton *)existing setTitle:text forState:UIControlStateNormal];
     return existing;
   }
-  UIButton *pill = [UIButton buttonWithType:UIButtonTypeSystem];
-  [pill setTitle:text forState:UIControlStateNormal];
+  // UIButtonConfiguration (iOS 15+, the deployment target) instead of the
+  // deprecated contentEdgeInsets, which configuration-based buttons ignore.
+  // Everything the old setup set is carried over: title, icon, white
+  // tint/title, accent background at 0.92, radius 14, bold 12, 4/10 insets.
+  UIButtonConfiguration *config =
+      [UIButtonConfiguration plainButtonConfiguration];
+  config.title = text;
   if (icon.length)
-    [pill setImage:[UIImage systemImageNamed:icon]
-          forState:UIControlStateNormal];
-  pill.tintColor = UIColor.whiteColor;
-  [pill setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-  pill.backgroundColor = [CDSettings.shared.accentColor
+    config.image = [UIImage systemImageNamed:icon];
+  config.imagePadding = 0;
+  config.baseForegroundColor = UIColor.whiteColor;
+  config.background.backgroundColor = [CDSettings.shared.accentColor
       colorWithAlphaComponent:0.92];
-  pill.layer.cornerRadius = 14;
-  pill.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
-  pill.contentEdgeInsets = UIEdgeInsetsMake(4, 10, 4, 10);
+  config.background.cornerRadius = 14;
+  config.contentInsets = NSDirectionalEdgeInsetsMake(4, 10, 4, 10);
+  config.titleTextAttributesTransformer =
+      ^NSDictionary<NSAttributedStringKey, id> *(
+          NSDictionary<NSAttributedStringKey, id> *attrs) {
+        NSMutableDictionary *out = [attrs mutableCopy];
+        out[NSFontAttributeName] =
+            [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+        return out;
+      };
+  UIButton *pill = [UIButton buttonWithConfiguration:config
+                                       primaryAction:nil];
+  pill.tintColor = UIColor.whiteColor;
   [pill sizeToFit];
   CGRect hostFrame = [host convertRect:host.bounds toView:host.window];
   pill.frame = CGRectMake(

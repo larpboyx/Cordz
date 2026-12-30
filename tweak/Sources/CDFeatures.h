@@ -7,6 +7,10 @@ NS_ASSUME_NONNULL_BEGIN
 // label, or view is absent, so a Discord update can disable a feature but
 // never crash the app. Clean-built; no astral or Vencord code.
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // Arm crash-loop safe mode. Called from the constructor, installs nothing.
 void CDFeaturesArmSafeMode(void);
 // Install hooks once, after the app is active (staged launch).
@@ -21,5 +25,9 @@ void CDFeaturesMenuClosed(void);
 NSString *CDFeaturesDiagnostics(void);
 // Toast helper shared with the astral compat layer.
 void CDShowToast(NSString *message);
+
+#ifdef __cplusplus
+}
+#endif
 
 NS_ASSUME_NONNULL_END
