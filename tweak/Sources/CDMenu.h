@@ -2,11 +2,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// The mod menu, built to the approved mockup: Discord Settings sheet with a
-// Cordz category (Cordz, Plugins, Design, Updates) above Discord's own
-// Account Settings rows. No store row or screen, by Dieu's word.
+// The mod menu, built to Dieu's trimmed grey mockup: Discord Settings
+// sheet with a lowercase cordz category (cordz, plugins, design,
+// marketplace, updates) above Discord's own Account Settings rows.
+// Marketplace is the built-in catalog only.
 @interface CDMenuViewController : UIViewController
-// page: nil = Settings home, else cordz|plugins|design|updates
+// page: nil = Settings home, else cordz|plugins|design|marketplace|updates
 - (instancetype)initWithPage:(nullable NSString *)page;
 // What's New: shows the current version's sheet if not dismissed yet
 // (cordz.whatsNew.seen). Safe to call on every launch.

@@ -3,7 +3,7 @@
 id = "anonymise-file-names"
 name = "AnonymiseFileNames"
 description = "Randomises uploaded file names before they send."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "eye.slash"

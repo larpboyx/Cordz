@@ -2,7 +2,7 @@
 
 # Cordz plugins
 
-109 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 54; 92 implemented, 17 coming. Catalog version 1.0.0-beta.6, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
+109 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 54; 92 implemented, 17 coming. Catalog version 1.0.0-beta.7, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
 
 Each built-in folder is a catalog package (`manifest.toml` + `README.md`) generated from the canonical catalog in `tweak/Sources/CDData.m` by `scripts/generate-plugins.py`, so it cannot drift from the tweak. These mods are built into Cordz itself — toggle them in Cordz > Plugins, everything defaults OFF. The generated packages have no `main.lua`: the apply paths are native tweak code, and the astral compat shim's settings API is per-plugin storage, so a Lua shim toggling a built-in mod would be fake. Astral-source files added into a folder (for example `main.lua` and `i18n/`) are left exactly as added. Machine-readable index: [index.json](index.json).
 

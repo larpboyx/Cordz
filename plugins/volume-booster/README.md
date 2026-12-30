@@ -4,7 +4,7 @@ Coming: iOS caps app volume at the system maximum, so Cordz cannot boost past it
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `speaker.wave.3`
 - Permissions used: `media`
 

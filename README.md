@@ -6,12 +6,12 @@
 
 <b>A native client mod for Discord on iOS.</b>
 
-109 built-in plugins, themes and astral plugin support, in a Settings menu that feels like Discord's own.
+109 built-in plugins, themes and astral plugin support, in a grey Settings menu that feels like Discord's own.
 
 <br />
 
 [![Stars](https://img.shields.io/github/stars/dmanase2030/Cordz?style=for-the-badge&labelColor=0c0c0c&color=ff6fb5)](https://github.com/dmanase2030/Cordz/stargazers)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.6-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.7-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
 [![Plugins](https://img.shields.io/badge/built--in_plugins-109-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](plugins/README.md)
 [![Platform](https://img.shields.io/badge/platform-iOS-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
@@ -29,7 +29,7 @@
 
 ### What Is Cordz?
 
-Cordz is a clean-built iOS tweak that adds a mod menu to Discord. Shake your phone anywhere in Discord to open it, or tap the Cordz pill Cordz pins over Settings-like surfaces. The menu opens as a Settings sheet with a **Cordz** category at the top — **Cordz, Plugins, Design, Updates** — above Discord's own Account Settings rows. There is no marketplace screen, by design.
+Cordz is a clean-built iOS tweak that adds a mod menu to Discord. Shake your phone anywhere in Discord to open it, or tap the Cordz pill Cordz pins over Settings-like surfaces. The menu opens as a Settings sheet with a **cordz** category at the top — **cordz, plugins, design, marketplace, updates** — above Discord's own Account Settings rows. The marketplace is the built-in catalog only: Get enables a built-in mod or applies a theme, nothing downloads.
 
 Cordz is not a fork of [astral](https://github.com/astral-app/astral) and copies no astral, Vencord or BetterDiscord code. astral's public plugin format and the Vencord/BetterDiscord catalogs are the reference and inspiration; every mod here is an original Cordz implementation.
 
@@ -41,8 +41,8 @@ Everything defaults OFF. Appearance mods apply across Discord surfaces defensive
 | --- | --- |
 | Plugins | [109 built-in mod cards](plugins/README.md) in Tier 1 and Tier 2 sections, with search, author, version chip, toggle, and a gear where a mod has settings or a viewer. Tier 1: 55/55 implemented. Tier 2: 37/54 implemented — VolumeBooster and 16 BetterDiscord-batch mods are honestly marked Coming (iOS caps app volume; the rest need member/role/presence data labels do not carry). No dead toggles; partial mods say so on their card. |
 | Astral plugin support | Import an astral plugin `.zip` or folder from Files and run it sandboxed on the Pluto runtime through Cordz's clean-room compatibility layer. See [docs/astral-compat.md](docs/astral-compat.md) for coverage. |
-| Native settings | A Cordz category in Discord's Settings: Cordz, Plugins, Design, Updates. |
-| Design | Themes / Icons / Emoji / Fonts chips. 27 themes including **Cordz Pink** and 22 BetterDiscord palette ports (ClearVision, Tokyo Night, Nord, SoftX, Fluent, system24 and more, credited in Design) apply immediately with Apply / Applied; icon, emoji and font packs arrive in a later beta and say so in-menu. |
+| Native settings | A cordz category in Discord's Settings: cordz, plugins, design, marketplace, updates, in the trimmed grey style. |
+| Design | Themes / Icons / Emoji / Fonts / Sounds / Shaders / Bundles chips. 27 themes including **Cordz Pink** and 22 BetterDiscord palette ports (ClearVision, Tokyo Night, Nord, SoftX, Fluent, system24 and more, credited in Design) apply immediately with Apply / Applied; icon, emoji and font packs arrive in a later beta and say so in-menu. |
 | Updates | Version and What's New replay. Every new version shows its What's New sheet on first load. |
 | Safe mode and Diagnostics | Safe mode status with a force toggle, Diagnostics counters with Copy diagnostics, and a full reset, all on the Cordz page. |
 
@@ -50,7 +50,7 @@ Cordz will never ship fake Nitro, ad blocking, premium spoofing or paywall remov
 
 ### Installation
 
-Cordz is in beta: the current version is **1.0.0-beta.6**. There is no public download yet; builds are made from this repository.
+Cordz is in beta: the current version is **1.0.0-beta.7**. There is no public download yet; builds are made from this repository.
 
 | Platform | Package |
 | --- | --- |
@@ -61,7 +61,7 @@ To build the sideload IPA:
 
 1. CircleCI > Cordz > **Trigger Pipeline** on branch `main` — a fresh trigger, not Rerun.
 2. Add parameter `ipa_url` = direct link to your decrypted Discord IPA. Optional `bundle_id` bakes in your certificate's App ID.
-3. Download `cordz-1.0.0-beta.6.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
+3. Download `cordz-1.0.0-beta.7.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
 4. Open Discord: What's New should show on first load, and a shake opens Cordz. Screenshot the menu and Cordz > Diagnostics and send both back.
 
 No `ipa_url` means checks only: static checks on Linux, no Mac credits spent.

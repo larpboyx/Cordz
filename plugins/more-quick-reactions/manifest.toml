@@ -3,7 +3,7 @@
 id = "more-quick-reactions"
 name = "MoreQuickReactions"
 description = "Extra quick reactions bar over the composer."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "implemented"
 icon = "heart.circle.fill"

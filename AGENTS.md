@@ -7,9 +7,12 @@
   push batches (CI checks run on every intermediate commit). The sheet
   shows on first load of that version (`cordz.whatsNew.seen`), never
   reshows for the same version, and stays replayable from Updates.
-- **The mockup is the spec.** Discord Settings sheet, Cordz category rows
-  Cordz / Plugins / Design / Updates only, above Discord's Account
-  Settings rows. No store row or screen, by Dieu's word.
+- **The mockup is the spec.** Trimmed grey mockup (Dieu, beta.7):
+  Discord Settings sheet, lowercase cordz category rows cordz / plugins /
+  design / marketplace / updates, above Discord's Account Settings rows.
+  Marketplace is the built-in catalog only (Get enables a built-in mod or
+  applies a theme; no downloads, no store backend). Grey palette
+  (#171717/#222222/#a2a2a2), no pink menu chrome.
 - **Icons only.** SF Symbols in native code, no emoji anywhere in the UI.
 - **Out of scope, always:** fake Nitro, ad blocking, premium spoofing,
   paywall removal — including imported astral plugins, which are blocked

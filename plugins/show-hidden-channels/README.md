@@ -4,11 +4,11 @@ Partial: lists channels Cordz knows about, hidden ones marked. Gear opens the li
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `eye.slash.circle`
 - Permissions used: `discord.guilds`, `ui.dialogs`
 
-Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View channels.
 

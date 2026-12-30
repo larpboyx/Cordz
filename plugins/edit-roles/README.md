@@ -4,11 +4,11 @@ Rename roles locally with your own rules. BetterDiscord idea by DevilBro.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `person.badge.key`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Rules: one old=new per line.
 

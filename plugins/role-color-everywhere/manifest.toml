@@ -3,7 +3,7 @@
 id = "role-color-everywhere"
 name = "RoleColorEverywhere"
 description = "Top role colour in more places."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "paintbrush"

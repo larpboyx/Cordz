@@ -3,7 +3,7 @@
 id = "better-chat-names"
 name = "BetterChatNames"
 description = "Channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "implemented"
 icon = "text.bubble.fill"

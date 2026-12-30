@@ -3,7 +3,7 @@
 id = "split-large-messages"
 name = "SplitLargeMessages"
 description = "Coming: split over-2000-character messages into several sends. Needs a send queue Cordz does not have yet. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "coming"
 icon = "text.append"

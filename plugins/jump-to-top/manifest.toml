@@ -3,7 +3,7 @@
 id = "jump-to-top"
 name = "JumpToTop"
 description = "Jump to the first message in a channel."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "arrow.up.to.line"

@@ -4,7 +4,7 @@ Coming: split over-2000-character messages into several sends. Needs a send queu
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `text.append`
 - Permissions used: `ui.patch`
 

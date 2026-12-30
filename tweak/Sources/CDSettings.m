@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.6";
+NSString *const CDVersion = @"1.0.0-beta.7";
 
 @implementation CDSettings
 
@@ -13,6 +13,17 @@ NSString *const CDVersion = @"1.0.0-beta.6";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.7" : @[
+      @{@"icon" : @"paintpalette.fill",
+        @"title" : @"New grey menu",
+        @"description" : @"The whole menu now matches the trimmed grey mockup: lowercase cordz, plugins, design, marketplace and updates in Settings, grey cards and switches, and a cordz page with Restart, Updates and What's New up top."},
+      @{@"icon" : @"storefront.fill",
+        @"title" : @"Marketplace",
+        @"description" : @"Browse the built-in catalog in a two-column grid. Get enables a built-in mod or applies a theme; Coming packs stay honestly labeled. Nothing downloads."},
+      @{@"icon" : @"arrow.triangle.2.circlepath",
+        @"title" : @"Backup and reload",
+        @"description" : @"Export and import your Cordz settings as a file, reload enabled plugins without restarting, and check plugin permissions and diagnostics from the cordz page."},
+    ],
     @"1.0.0-beta.6" : @[
       @{@"icon" : @"paintpalette.fill",
         @"title" : @"More BetterDiscord themes",

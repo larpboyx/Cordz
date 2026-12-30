@@ -4,11 +4,11 @@ Top role colour in more places.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `paintbrush`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

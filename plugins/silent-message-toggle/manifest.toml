@@ -3,7 +3,7 @@
 id = "silent-message-toggle"
 name = "SilentMessageToggle"
 description = "Send silent messages with the @silent prefix."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "bell.badge.slash"

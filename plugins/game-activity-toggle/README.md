@@ -4,7 +4,7 @@ Coming: quick toggle for game activity status. Needs a presence setting hook. Be
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `gamecontroller`
 - Permissions used: `ui.patch`
 

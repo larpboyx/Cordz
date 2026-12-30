@@ -4,11 +4,11 @@ Local slash commands and tags you define.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `command`
 - Permissions used: `discord.messages`, `ui.composer`
 
-Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: One /name = text per line.
 

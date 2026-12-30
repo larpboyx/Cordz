@@ -4,7 +4,7 @@ Coming: highest role tag next to names. Needs per-user top role data. BetterDisc
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `tag`
 - Permissions used: `ui.patch`
 

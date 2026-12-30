@@ -63,7 +63,9 @@ for path in sorted(ROOT.rglob("*")):
 EMOJI = re.compile(
     "[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]"
 )
-BANNED = re.compile(r"marketplace|fake[- ]?nitro|adblock|spotifycrack", re.I)
+# Marketplace returned at Dieu's word (beta.7) as the built-in catalog
+# only; the premium/adblock bans stay.
+BANNED = re.compile(r"fake[- ]?nitro|adblock|spotifycrack", re.I)
 BANNED_OK = re.compile(r"block|exclud|never|no |not |without|refus", re.I)
 
 sources = sorted((ROOT / "tweak/Sources").glob("*.[mhx]")) + sorted(

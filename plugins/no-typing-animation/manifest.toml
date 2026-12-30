@@ -3,7 +3,7 @@
 id = "no-typing-animation"
 name = "NoTypingAnimation"
 description = "Stops the typing dots animation."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "ellipsis"

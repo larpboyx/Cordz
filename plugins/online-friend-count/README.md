@@ -4,7 +4,7 @@ Coming: online friend counter in the server list. Needs a reliable online count 
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `person.2`
 - Permissions used: `ui.patch`
 

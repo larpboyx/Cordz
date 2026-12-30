@@ -4,11 +4,11 @@ Long-press a custom emoji message to clone it to your server.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `face.smiling.inverse`
 - Permissions used: `discord.api`, `ui.message_actions`
 
-Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Your server ID.
 

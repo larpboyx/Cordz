@@ -4,7 +4,7 @@ Coming: mark everything read in one tap. Needs Discord acknowledgement state. Be
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.6
+- Version: 1.0.0-beta.7
 - Icon: SF Symbol `checkmark.circle`
 - Permissions used: `ui.patch`
 

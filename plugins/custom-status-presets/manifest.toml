@@ -3,7 +3,7 @@
 id = "custom-status-presets"
 name = "CustomStatusPresets"
 description = "Coming: saved custom statuses as quick picks. BetterDiscord idea."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "coming"
 icon = "person.crop.circle.badge.checkmark"

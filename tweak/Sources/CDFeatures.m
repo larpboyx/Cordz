@@ -983,10 +983,18 @@ static void CDCollectAccessibilityTexts(id element, NSInteger depth,
 }
 
 static UIView *CDBuildSettingsSection(CGFloat width) {
-  // Header + card, Discord row style: dark card, icon, title, chevron.
-  CGFloat rowHeight = 52;
-  CGFloat headerHeight = 30;
-  CGFloat height = headerHeight + rowHeight * 4 + 18;
+  // Header + card, trimmed grey mockup: lowercase cordz section, #222222
+  // card radius 20, 62pt rows, 34pt grey icon tiles, hairlines inset 62.
+  CGFloat rowHeight = 62;
+  CGFloat headerHeight = 34;
+  NSArray *rows = @[
+    @[ @"cordz", @"sparkles", @"cordz" ],
+    @[ @"plugins", @"puzzlepiece.extension", @"plugins" ],
+    @[ @"design", @"paintpalette", @"design" ],
+    @[ @"marketplace", @"storefront", @"marketplace" ],
+    @[ @"updates", @"arrow.down.circle", @"updates" ],
+  ];
+  CGFloat height = headerHeight + rowHeight * rows.count + 18;
   UIView *section = [[UIView alloc]
       initWithFrame:CGRectMake(0, 0, width, height)];
   section.tag = 0xC04D3;
@@ -995,28 +1003,22 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
   section.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
   UILabel *header = [[UILabel alloc]
-      initWithFrame:CGRectMake(0, 0, width, headerHeight)];
-  header.text = @"Cordz";
-  header.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-  header.textColor = [UIColor colorWithWhite:1 alpha:0.65];
+      initWithFrame:CGRectMake(14, 0, width - 14, headerHeight)];
+  header.text = @"cordz";
+  header.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
+  header.textColor = [CDSettings colorFromHex:@"#a2a2a2"];
   header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
   [section addSubview:header];
 
   UIView *card = [[UIView alloc]
-      initWithFrame:CGRectMake(0, headerHeight, width, rowHeight * 4)];
-  card.backgroundColor = [UIColor colorWithRed:0.16 green:0.16 blue:0.18
-                                         alpha:1];
-  card.layer.cornerRadius = 16;
+      initWithFrame:CGRectMake(0, headerHeight, width,
+                               rowHeight * rows.count)];
+  card.backgroundColor = [CDSettings colorFromHex:@"#222222"];
+  card.layer.cornerRadius = 20;
   card.clipsToBounds = YES;
   card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
   [section addSubview:card];
 
-  NSArray *rows = @[
-    @[ @"Cordz", @"puzzlepiece.extension.fill", @"cordz" ],
-    @[ @"Plugins", @"switch.2", @"plugins" ],
-    @[ @"Design", @"paintpalette.fill", @"design" ],
-    @[ @"Updates", @"arrow.down.circle.fill", @"updates" ],
-  ];
   NSInteger index = 0;
   for (NSArray *row in rows) {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -1027,33 +1029,40 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     [button addTarget:[CDSettings class]
                action:@selector(cdOpenMenuPageButton:)
      forControlEvents:UIControlEventTouchUpInside];
+    UIView *tile = [[UIView alloc]
+        initWithFrame:CGRectMake(14, (rowHeight - 34) / 2, 34, 34)];
+    tile.backgroundColor =
+        [[CDSettings colorFromHex:@"#a2a2a2"] colorWithAlphaComponent:0.16];
+    tile.layer.cornerRadius = 10;
+    tile.userInteractionEnabled = NO;
+    [button addSubview:tile];
     UIImageView *icon = [[UIImageView alloc]
         initWithImage:[UIImage systemImageNamed:row[1]]];
-    icon.tintColor = CDSettings.shared.accentColor;
+    icon.tintColor = [CDSettings colorFromHex:@"#b5b5b5"];
     icon.contentMode = UIViewContentModeScaleAspectFit;
-    icon.frame = CGRectMake(16, (rowHeight - 26) / 2, 26, 26);
+    icon.frame = CGRectMake(20, (rowHeight - 22) / 2, 22, 22);
     icon.userInteractionEnabled = NO;
     [button addSubview:icon];
     UILabel *title = [[UILabel alloc]
-        initWithFrame:CGRectMake(56, 0, width - 56 - 36, rowHeight)];
+        initWithFrame:CGRectMake(62, 0, width - 62 - 36, rowHeight)];
     title.text = row[0];
     title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
-    title.textColor = UIColor.whiteColor;
+    title.textColor = [CDSettings colorFromHex:@"#f3f3f3"];
     title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     title.userInteractionEnabled = NO;
     [button addSubview:title];
     UIImageView *chevron = [[UIImageView alloc]
         initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    chevron.tintColor = [UIColor colorWithWhite:1 alpha:0.45];
+    chevron.tintColor = [CDSettings colorFromHex:@"#a2a2a2"];
     chevron.contentMode = UIViewContentModeScaleAspectFit;
     chevron.frame = CGRectMake(width - 30, (rowHeight - 16) / 2, 16, 16);
     chevron.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     chevron.userInteractionEnabled = NO;
     [button addSubview:chevron];
-    if (index < 3) {
+    if (index < (NSInteger)rows.count - 1) {
       UIView *separator = [[UIView alloc]
-          initWithFrame:CGRectMake(56, rowHeight - 0.5, width - 56, 0.5)];
-      separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
+          initWithFrame:CGRectMake(62, rowHeight - 0.5, width - 62 - 14, 0.5)];
+      separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
       separator.autoresizingMask = UIViewAutoresizingFlexibleWidth;
       separator.userInteractionEnabled = NO;
       [button addSubview:separator];

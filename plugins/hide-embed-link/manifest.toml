@@ -3,7 +3,7 @@
 id = "hide-embed-link"
 name = "HideEmbedLink"
 description = "Hides bare link labels under embeds. BetterDiscord idea by Dastan."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "implemented"
 icon = "link.badge.minus"

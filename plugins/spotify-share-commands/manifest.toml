@@ -3,7 +3,7 @@
 id = "spotify-share-commands"
 name = "SpotifyShareCommands"
 description = "Send /track, /album or /artist to share Now Playing."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 2
 status = "implemented"
 icon = "music.note.list"

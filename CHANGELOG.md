@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.0.0-beta.7
+
+Menu rebuilt to Dieu's trimmed grey mockup (presentation layer only;
+apply paths, settings keys and catalog unchanged).
+
+- Grey palette everywhere: #171717 screens, #222222 cards radius 20,
+  #232323 search/chip pills, #a2a2a2 section labels, 34pt icon tiles,
+  grey switches and buttons. Pink accent retired from the menu chrome
+  (themes still recolour Discord surfaces via ClientTheme).
+- Settings section is now lowercase cordz / plugins / design /
+  marketplace / updates. Marketplace returns at Dieu's word as the
+  built-in catalog only: horizontal chips, two-column card grid,
+  Get enables a built-in mod or applies a theme, Installed state,
+  Coming packs (Icons/Emoji/Fonts/Sounds/Shaders/Bundles) disabled
+  and labeled. No downloads, no store backend.
+- cordz page: search, hero, Restart / Updates / What's New quick
+  cards, Safe Mode, Reload Plugins, Plugin Permissions, Recent
+  Crashes (Diagnostics), Appearance and Backup sections (real
+  settings export/import JSON), Developer (Developer Mode, real
+  Staff DevTools, FPS Overlay / Record Requests Coming), About and
+  reset kept reachable.
+- plugins page: search + import + link buttons, imported plugins,
+  expandable built-in mods card (109) with toggles, gears and
+  Coming labels. design page: two chip bars, current-theme card,
+  Customize/Import/Day-Night/Liquid Glass/Your Changes honestly
+  Coming, all 27 themes apply. updates page: up-to-date hero,
+  Check for Updates / What's New, Installed rows, update preference
+  toggles with honest no-updater wording.
+- Static-checked only, not compile/device proven.
+
 ## 1.0.0-beta.6
 
 BetterDiscord batch 2: more themes and plugins Cordz can do on iOS,

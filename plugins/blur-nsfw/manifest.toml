@@ -3,7 +3,7 @@
 id = "blur-nsfw"
 name = "BlurNSFW"
 description = "Blurs attachments in NSFW channels until tapped."
-version = "1.0.0-beta.6"
+version = "1.0.0-beta.7"
 tier = 1
 status = "implemented"
 icon = "eye.trianglebadge.exclamationmark"
