@@ -27,9 +27,9 @@ static UIWindowScene *CDActiveScene(void) {
   return nil;
 }
 
-static void CDPresentMenuLocked(void);
-static void CDPresentMenu(void) {
-  @try { CDPresentMenuLocked(); }
+static void CDPresentMenuLocked(NSString *page);
+static void CDPresentMenuPage(NSString *page) {
+  @try { CDPresentMenuLocked(page); }
   @catch (NSException *e) {
     NSLog(@"[Cordz] present menu failed: %@ %@", e.name, e.reason);
     CDMenuWindow.hidden = YES;
@@ -39,10 +39,19 @@ static void CDPresentMenu(void) {
   if (!CDMenuWindow) CDFeaturesMenuClosed();
 }
 
-static void CDPresentMenuLocked(void) {
+static void CDPresentMenuLocked(NSString *page) {
   CDFeaturesMenuOpened();
   if (CDMenuWindow) {
     CDMenuWindow.hidden = NO;
+    if (page.length) {
+      UINavigationController *nav =
+          (UINavigationController *)CDMenuWindow.rootViewController;
+      CDMenuViewController *home =
+          [[CDMenuViewController alloc] initWithPage:nil];
+      CDMenuViewController *next =
+          [[CDMenuViewController alloc] initWithPage:page];
+      [nav setViewControllers:@[ home, next ] animated:NO];
+    }
     return;
   }
   UIWindowScene *scene = CDActiveScene();
@@ -53,6 +62,11 @@ static void CDPresentMenuLocked(void) {
   UINavigationController *nav =
       [[UINavigationController alloc] initWithRootViewController:home];
   nav.navigationBarHidden = YES;
+  if (page.length) {
+    CDMenuViewController *next =
+        [[CDMenuViewController alloc] initWithPage:page];
+    [nav pushViewController:next animated:NO];
+  }
   CDMenuWindow.rootViewController = nav;
   CDMenuWindow.hidden = NO;
   [CDMenuViewController presentWhatsNewIfNeededFrom:CDTopViewController()];
@@ -116,8 +130,8 @@ static void CDStageOne(void) {
     [[NSNotificationCenter defaultCenter]
         addObserverForName:@"cordz.openMenu" object:nil
                      queue:NSOperationQueue.mainQueue
-                usingBlock:^(__unused NSNotification *note) {
-      CDPresentMenu();
+                usingBlock:^(NSNotification *note) {
+      CDPresentMenuPage(note.userInfo[@"page"]);
     }];
     __block BOOL staged = NO;
     void (^stageOnce)(void) = ^{

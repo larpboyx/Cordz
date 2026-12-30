@@ -3,7 +3,7 @@
 id = "mention-avatars"
 name = "MentionAvatars"
 description = "Shows avatars and role icons inside mentions."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "at.circle"

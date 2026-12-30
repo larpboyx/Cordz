@@ -3,7 +3,7 @@
 id = "dearrow"
 name = "Dearrow"
 description = "Calmer YouTube embed titles and thumbnails."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "play.rectangle"

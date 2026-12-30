@@ -3,7 +3,7 @@
 id = "view-icons"
 name = "ViewIcons"
 description = "View avatars, banners and decorations full size."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "person.crop.circle"

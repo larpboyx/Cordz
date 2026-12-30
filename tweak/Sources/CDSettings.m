@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.2";
+NSString *const CDVersion = @"1.0.0-beta.3";
 
 @implementation CDSettings
 
@@ -13,6 +13,14 @@ NSString *const CDVersion = @"1.0.0-beta.2";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.3" : @[
+      @{@"icon" : @"gearshape.fill",
+        @"title" : @"Cordz in Discord Settings",
+        @"description" : @"The Cordz category now sits inside Discord Settings, above Account Settings: Cordz, Plugins, Design and Updates. Shake still opens Cordz anywhere, and the pill is only a fallback."},
+      @{@"icon" : @"stethoscope",
+        @"title" : @"Settings entry diagnostics",
+        @"description" : @"Diagnostics now shows whether Settings was detected, the section inserted, or the pill shown, with the last state named, so a screenshot pinpoints any miss."},
+    ],
     @"1.0.0-beta.2" : @[
       @{@"icon" : @"switch.2",
         @"title" : @"All Tier 1 mods",
@@ -136,9 +144,16 @@ NSString *const CDVersion = @"1.0.0-beta.2";
       [[self defaults] removeObjectForKey:key];
 }
 
-+ (void)cdOpenMenu {
++ (void)cdOpenMenu { [self cdOpenMenuPage:nil]; }
+
++ (void)cdOpenMenuPage:(NSString *)page {
   [[NSNotificationCenter defaultCenter]
-      postNotificationName:@"cordz.openMenu" object:nil];
+      postNotificationName:@"cordz.openMenu" object:nil
+                  userInfo:page ? @{@"page" : page} : nil];
+}
+
++ (void)cdOpenMenuPageButton:(UIButton *)sender {
+  [self cdOpenMenuPage:sender.accessibilityIdentifier];
 }
 
 - (void)resetAll {

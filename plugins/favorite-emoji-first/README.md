@@ -4,11 +4,11 @@ Favourite emoji first in autocomplete.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.2
+- Version: 1.0.0-beta.3
 - Icon: SF Symbol `star.circle`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.2. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.3. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Favourite emoji names, space separated.
 

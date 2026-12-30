@@ -3,7 +3,7 @@
 id = "show-hidden-channels"
 name = "ShowHiddenChannels"
 description = "Partial: lists channels Cordz knows about, hidden ones marked. Gear opens the list."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 2
 status = "implemented"
 icon = "eye.slash.circle"

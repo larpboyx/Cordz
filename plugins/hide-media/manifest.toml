@@ -3,7 +3,7 @@
 id = "hide-media"
 name = "HideMedia"
 description = "Hide attachments and embeds on single messages."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "photo.slash"

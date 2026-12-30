@@ -3,7 +3,7 @@
 id = "one-ping-per-dm"
 name = "OnePingPerDM"
 description = "One audio ping per DM burst, not per message."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "bell.badge"

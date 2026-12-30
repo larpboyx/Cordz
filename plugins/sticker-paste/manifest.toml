@@ -3,7 +3,7 @@
 id = "sticker-paste"
 name = "StickerPaste"
 description = "Picking a sticker inserts it instead of sending instantly."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "face.smiling"

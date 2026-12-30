@@ -4,11 +4,11 @@ Skips the untrusted domain / suspicious file popup.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.2
+- Version: 1.0.0-beta.3
 - Icon: SF Symbol `checkmark.shield`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.2. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.3. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

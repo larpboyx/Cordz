@@ -3,7 +3,7 @@
 id = "typing-indicator"
 name = "TypingIndicator"
 description = "See who is typing in a channel from the list."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "text.bubble"

@@ -500,43 +500,531 @@ static void CDScanApply(void) {
   }
 }
 
-static void CDSettingsEntryScan(void) {
-  // Best-effort Discord Settings entry: when a Settings-like surface with an
-  // Account row is on screen, pin a Cordz pill over it. Shake always works.
-  if (CDMenuOpen) return;
-  UIWindow *window = CDKeyWindow();
-  if (!window) return;
-  __block BOOL looksLikeSettings = NO;
-  __block BOOL alreadyInjected = NO;
-  CDWalkViews(window, 0, ^(UIView *view) {
-    if (view.tag == 0xC04D2) alreadyInjected = YES;
-    if ([view isKindOfClass:UILabel.class]) {
-      NSString *text = ((UILabel *)view).text ?: @"";
-      if ([text isEqualToString:@"Settings"] ||
-          [text isEqualToString:@"Account"] ||
-          [text isEqualToString:@"My Account"])
-        looksLikeSettings = YES;
-    }
+// ------------------------------------------------------ Discord Settings entry
+//
+// The Cordz category belongs INSIDE Discord's Settings sheet, above
+// "Account Settings" (approved mockup). Phoenix does not guarantee plain
+// UILabels, so detection reads every text surface a view exposes (label
+// text, button titles, placeholders, accessibility label/value/elements),
+// walks deeper than the old depth-14 scan, checks every normal window, and
+// re-scans on layout/appearance, not only on the 2.5s timer. Insertion is
+// tagged and idempotent; the pill is only a fallback when insertion fails.
+// This runs in safe mode too: the menu entry is safe mode's whole point.
+
+static NSString *CDSettingsMissReason = @"not scanned yet";
+static BOOL CDSettingsDetectedState;
+static BOOL CDSettingsInsertedState;
+static BOOL CDPillShownState;
+static NSTimeInterval CDLastSettingsScan;
+static BOOL CDSettingsScanScheduled;
+static __weak UIView *CDSettingsSectionView;
+static __weak UIButton *CDSettingsPillView;
+
+static void CDSettingsEntryScan(void);
+
+static void CDScheduleSettingsScan(void) {
+  if (CDMenuOpen || CDSettingsScanScheduled) return;
+  CDSettingsScanScheduled = YES;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+    CDSettingsScanScheduled = NO;
+    CDSettingsEntryScan();
   });
-  if (!looksLikeSettings || alreadyInjected) return;
-  UIButton *pill = [UIButton buttonWithType:UIButtonTypeSystem];
-  pill.tag = 0xC04D2;
-  [pill setTitle:@"Cordz" forState:UIControlStateNormal];
-  [pill setImage:[UIImage systemImageNamed:@"puzzlepiece.extension.fill"]
-        forState:UIControlStateNormal];
-  pill.tintColor = UIColor.whiteColor;
-  pill.backgroundColor = CDSettings.shared.accentColor;
-  pill.layer.cornerRadius = 20;
-  pill.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+}
+
+@interface UIView (CordzSettingsScan)
+- (void)cd_layoutSubviews;
+@end
+
+@implementation UIView (CordzSettingsScan)
+- (void)cd_layoutSubviews {
+  [self cd_layoutSubviews];
+  // Cheap: coalesced + throttled inside the scan. Layout is when Phoenix
+  // rows actually appear, long before the next timer tick.
+  CDScheduleSettingsScan();
+}
+@end
+
+@interface UIViewController (CordzSettingsScan)
+- (void)cd_viewDidAppear:(BOOL)animated;
+@end
+
+@implementation UIViewController (CordzSettingsScan)
+- (void)cd_viewDidAppear:(BOOL)animated {
+  [self cd_viewDidAppear:animated];
+  CDScheduleSettingsScan();
+}
+@end
+
+static NSString *CDNormalizeText(NSString *text) {
+  if (![text isKindOfClass:NSString.class]) return @"";
+  return [text stringByTrimmingCharactersInSet:
+      NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+
+static void CDCollectTexts(UIView *view, NSMutableArray<NSString *> *out) {
+  if ([view isKindOfClass:UILabel.class]) {
+    UILabel *label = (UILabel *)view;
+    [out addObject:CDNormalizeText(label.text)];
+    [out addObject:CDNormalizeText(label.attributedText.string)];
+  }
+  if ([view isKindOfClass:UIButton.class]) {
+    UIButton *button = (UIButton *)view;
+    [out addObject:CDNormalizeText([button titleForState:UIControlStateNormal])];
+    [out addObject:CDNormalizeText(button.titleLabel.text)];
+  }
+  if ([view isKindOfClass:UITextField.class]) {
+    UITextField *field = (UITextField *)view;
+    [out addObject:CDNormalizeText(field.placeholder)];
+    [out addObject:CDNormalizeText(field.text)];
+  }
+  if ([view isKindOfClass:UISearchBar.class])
+    [out addObject:CDNormalizeText(((UISearchBar *)view).placeholder)];
+  [out addObject:CDNormalizeText(view.accessibilityLabel)];
+  [out addObject:CDNormalizeText(view.accessibilityValue)];
+  [out addObject:CDNormalizeText(view.accessibilityHint)];
+}
+
+// Phoenix may expose rows only as accessibility elements. Walk those too,
+// bounded, attributing any hit to the containing view for anchoring.
+static void CDCollectAccessibilityTexts(id element, NSInteger depth,
+                                        NSInteger *budget,
+                                        NSMutableArray<NSString *> *out) {
+  if (!element || depth > 6 || *budget <= 0) return;
+  (*budget)--;
+  @try {
+    if ([element respondsToSelector:@selector(accessibilityLabel)])
+      [out addObject:CDNormalizeText([element accessibilityLabel])];
+    if ([element respondsToSelector:@selector(accessibilityValue)])
+      [out addObject:CDNormalizeText([element accessibilityValue])];
+    NSArray *children = nil;
+    if ([element respondsToSelector:@selector(accessibilityElements)])
+      children = [element accessibilityElements];
+    for (id child in children)
+      CDCollectAccessibilityTexts(child, depth + 1, budget, out);
+  } @catch (NSException *e) {
+  }
+}
+
+static UIView *CDBuildSettingsSection(CGFloat width) {
+  // Header + card, Discord row style: dark card, icon, title, chevron.
+  CGFloat rowHeight = 52;
+  CGFloat headerHeight = 30;
+  CGFloat height = headerHeight + rowHeight * 4 + 18;
+  UIView *section = [[UIView alloc]
+      initWithFrame:CGRectMake(0, 0, width, height)];
+  section.tag = 0xC04D3;
+  section.accessibilityIdentifier = @"cordz.settingsSection";
+  section.backgroundColor = UIColor.clearColor;
+  section.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+
+  UILabel *header = [[UILabel alloc]
+      initWithFrame:CGRectMake(0, 0, width, headerHeight)];
+  header.text = @"Cordz";
+  header.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+  header.textColor = [UIColor colorWithWhite:1 alpha:0.65];
+  header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+  [section addSubview:header];
+
+  UIView *card = [[UIView alloc]
+      initWithFrame:CGRectMake(0, headerHeight, width, rowHeight * 4)];
+  card.backgroundColor = [UIColor colorWithRed:0.16 green:0.16 blue:0.18
+                                         alpha:1];
+  card.layer.cornerRadius = 16;
+  card.clipsToBounds = YES;
+  card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+  [section addSubview:card];
+
+  NSArray *rows = @[
+    @[ @"Cordz", @"puzzlepiece.extension.fill", @"cordz" ],
+    @[ @"Plugins", @"switch.2", @"plugins" ],
+    @[ @"Design", @"paintpalette.fill", @"design" ],
+    @[ @"Updates", @"arrow.down.circle.fill", @"updates" ],
+  ];
+  NSInteger index = 0;
+  for (NSArray *row in rows) {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+    button.frame = CGRectMake(0, index * rowHeight, width, rowHeight);
+    button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    button.accessibilityIdentifier = row[2];
+    button.accessibilityLabel = row[0];
+    [button addTarget:[CDSettings class]
+               action:@selector(cdOpenMenuPageButton:)
+     forControlEvents:UIControlEventTouchUpInside];
+    UIImageView *icon = [[UIImageView alloc]
+        initWithImage:[UIImage systemImageNamed:row[1]]];
+    icon.tintColor = CDSettings.shared.accentColor;
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    icon.frame = CGRectMake(16, (rowHeight - 26) / 2, 26, 26);
+    icon.userInteractionEnabled = NO;
+    [button addSubview:icon];
+    UILabel *title = [[UILabel alloc]
+        initWithFrame:CGRectMake(56, 0, width - 56 - 36, rowHeight)];
+    title.text = row[0];
+    title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    title.textColor = UIColor.whiteColor;
+    title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    title.userInteractionEnabled = NO;
+    [button addSubview:title];
+    UIImageView *chevron = [[UIImageView alloc]
+        initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+    chevron.tintColor = [UIColor colorWithWhite:1 alpha:0.45];
+    chevron.contentMode = UIViewContentModeScaleAspectFit;
+    chevron.frame = CGRectMake(width - 30, (rowHeight - 16) / 2, 16, 16);
+    chevron.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
+    chevron.userInteractionEnabled = NO;
+    [button addSubview:chevron];
+    if (index < 3) {
+      UIView *separator = [[UIView alloc]
+          initWithFrame:CGRectMake(56, rowHeight - 0.5, width - 56, 0.5)];
+      separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
+      separator.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+      separator.userInteractionEnabled = NO;
+      [button addSubview:separator];
+    }
+    [card addSubview:button];
+    index++;
+  }
+  return section;
+}
+
+static UIScrollView *CDScrollAncestor(UIView *view) {
+  for (UIView *ancestor = view.superview; ancestor;
+       ancestor = ancestor.superview)
+    if ([ancestor isKindOfClass:UIScrollView.class])
+      return (UIScrollView *)ancestor;
+  return nil;
+}
+
+// Deepest ancestor that looks like the settings list container: several
+// subviews, with content below the Account Settings anchor to shift down.
+static UIView *CDInsertionParent(UIView *anchor, UIWindow *window) {
+  for (UIView *ancestor = anchor.superview;
+       ancestor && ancestor != window; ancestor = ancestor.superview) {
+    if ([ancestor isKindOfClass:UIScrollView.class]) break;
+    if (ancestor.subviews.count < 3) continue;
+    CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:ancestor];
+    BOOL below = NO;
+    for (UIView *sub in ancestor.subviews)
+      if (sub != anchor && CGRectGetMaxY(sub.frame) >
+                             CGRectGetMidY(anchorFrame) + 20)
+        below = YES;
+    if (below && ancestor.bounds.size.height > 300) return ancestor;
+  }
+  return CDScrollAncestor(anchor) ?: anchor.superview;
+}
+
+static void CDShiftDown(UIView *parent, CGFloat fromY, CGFloat belowY,
+                        CGFloat amount, UIView *except) {
+  // Shift direct subviews starting in [fromY, belowY) down by amount.
+  // belowY = CGFLOAT_MAX for the first insertion; on re-layout only the
+  // views overlapping the section again are shifted, so this never
+  // double-shifts a settled layout.
+  BOOL shifted = NO;
+  for (UIView *sub in parent.subviews) {
+    if (sub == except) continue;
+    if (sub.frame.origin.y >= fromY - 1 && sub.frame.origin.y < belowY) {
+      CGRect frame = sub.frame;
+      frame.origin.y += amount;
+      sub.frame = frame;
+      shifted = YES;
+    }
+  }
+  if (!shifted) return;
+  if ([parent isKindOfClass:UIScrollView.class]) {
+    UIScrollView *scroll = (UIScrollView *)parent;
+    CGSize size = scroll.contentSize;
+    size.height += amount;
+    scroll.contentSize = size;
+  } else {
+    CGRect frame = parent.frame;
+    frame.size.height += amount;
+    parent.frame = frame;
+    UIScrollView *scroll = CDScrollAncestor(parent);
+    if (scroll) {
+      CGSize size = scroll.contentSize;
+      size.height += amount;
+      scroll.contentSize = size;
+    }
+  }
+}
+
+static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
+  UIView *parent = CDInsertionParent(anchor, window);
+  if (!parent || parent == window) return NO;
+  UIView *existing = CDSettingsSectionView;
+  if (existing && existing.superview == parent) {
+    // Already in place. Phoenix may have relaid out over us: if the anchor
+    // overlaps the section again, shift the overlapping rows back down.
+    CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:parent];
+    if (anchorFrame.origin.y < CGRectGetMaxY(existing.frame) - 2 &&
+        anchorFrame.origin.y >= existing.frame.origin.y - 2)
+      CDShiftDown(parent, anchorFrame.origin.y,
+                  CGRectGetMaxY(existing.frame),
+                  existing.frame.size.height, existing);
+    [parent bringSubviewToFront:existing];
+    return YES;
+  }
+  if (existing) [existing removeFromSuperview]; // stale overlay/other parent
+  CGFloat width = parent.bounds.size.width - 32;
+  if (width < 200) width = window.bounds.size.width - 32;
+  UIView *section = CDBuildSettingsSection(width);
+  CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:parent];
+  // Direct child of parent that contains the anchor: shift from its top so
+  // a padded header container moves as one piece.
+  UIView *child = anchor;
+  while (child.superview && child.superview != parent)
+    child = child.superview;
+  CGFloat insertY = (child.superview == parent)
+      ? child.frame.origin.y : anchorFrame.origin.y;
+  section.frame = CGRectMake(16, insertY, width,
+                             section.frame.size.height);
+  CDShiftDown(parent, insertY, CGFLOAT_MAX, section.frame.size.height,
+              section);
+  [parent addSubview:section];
+  [parent bringSubviewToFront:section];
+  CDSettingsSectionView = section;
+  return YES;
+}
+
+static void CDShowSettingsPill(UIWindow *window) {
+  UIButton *pill = CDSettingsPillView;
+  if (!pill || pill.superview != window) {
+    [pill removeFromSuperview];
+    pill = [UIButton buttonWithType:UIButtonTypeSystem];
+    pill.tag = 0xC04D2;
+    [pill setTitle:@"Cordz" forState:UIControlStateNormal];
+    [pill setImage:[UIImage systemImageNamed:@"puzzlepiece.extension.fill"]
+          forState:UIControlStateNormal];
+    pill.tintColor = UIColor.whiteColor;
+    pill.backgroundColor = CDSettings.shared.accentColor;
+    pill.layer.cornerRadius = 20;
+    pill.titleLabel.font =
+        [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
+    [pill addTarget:[CDSettings class] action:@selector(cdOpenMenu)
+        forControlEvents:UIControlEventTouchUpInside];
+    [window addSubview:pill];
+    CDSettingsPillView = pill;
+  }
   pill.frame = CGRectMake(window.bounds.size.width - 116,
                           window.bounds.size.height - 150, 100, 40);
   pill.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
                           UIViewAutoresizingFlexibleTopMargin;
-  [pill addTarget:[CDSettings class] action:@selector(cdOpenMenu)
-      forControlEvents:UIControlEventTouchUpInside];
-  [window addSubview:pill];
-  [CDSettings.shared bumpCounter:@"settingsEntry.injected"];
-  CDLog(@"settings entry pill injected");
+  pill.hidden = NO;
+  pill.alpha = 1;
+  [window bringSubviewToFront:pill];
+}
+
+static void CDSettingsEntryScan(void) {
+  if (CDMenuOpen) return;
+  NSTimeInterval now = NSDate.date.timeIntervalSince1970;
+  if (now - CDLastSettingsScan < 0.4) return;
+  CDLastSettingsScan = now;
+  @try {
+    // Every normal window in the active scene, best signal score wins.
+    NSMutableArray<UIWindow *> *windows = [NSMutableArray array];
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+      if (![scene isKindOfClass:UIWindowScene.class] ||
+          scene.activationState != UISceneActivationStateForegroundActive)
+        continue;
+      for (UIWindow *window in ((UIWindowScene *)scene).windows)
+        if (!window.hidden && window.windowLevel == UIWindowLevelNormal)
+          [windows addObject:window];
+    }
+    if (!windows.count) {
+      CDSettingsMissReason = @"no normal window in active scene";
+      return;
+    }
+
+    UIWindow *bestWindow = nil;
+    UIView *bestAnchor = nil;   // "Account Settings" view
+    UIView *bestSearch = nil;
+    NSInteger bestScore = 0;
+    NSMutableSet<NSString *> *bestSignals = [NSMutableSet set];
+    UIView *existingSection = nil;
+    UIButton *existingPill = nil;
+
+    for (UIWindow *window in windows) {
+      NSMutableSet<NSString *> *signals = [NSMutableSet set];
+      __block UIView *anchor = nil;
+      __block UIView *search = nil;
+      __block CGFloat anchorArea = CGFLOAT_MAX;
+      __block CGFloat searchArea = CGFLOAT_MAX;
+      // Iterative walk, depth 40, node-capped; skip our own subtrees.
+      NSMutableArray *stack = [NSMutableArray arrayWithObject:window];
+      NSMutableArray<NSNumber *> *depths =
+          [NSMutableArray arrayWithObject:@0];
+      NSInteger budget = 6000;
+      while (stack.count && budget-- > 0) {
+        UIView *view = stack.lastObject;
+        NSInteger depth = depths.lastObject.integerValue;
+        [stack removeLastObject];
+        [depths removeLastObject];
+        if (view.tag == 0xC04D3) { existingSection = view; continue; }
+        if (view.tag == 0xC04D2) {
+          existingPill = (UIButton *)view;
+          continue;
+        }
+        if (view != window && (view.hidden || view.alpha < 0.01)) continue;
+        NSMutableArray<NSString *> *texts = [NSMutableArray array];
+        CDCollectTexts(view, texts);
+        // Accessibility walk only where Phoenix actually exposes elements;
+        // generating them for every view would make the scan expensive.
+        if (view.isAccessibilityElement || view.accessibilityElements.count) {
+          NSInteger axBudget = 40;
+          CDCollectAccessibilityTexts(view, 0, &axBudget, texts);
+        }
+        for (NSString *text in texts) {
+          if (!text.length) continue;
+          if ([text isEqualToString:@"Account Settings"]) {
+            [signals addObject:@"accountSettings"];
+            // Smallest matching view is the header itself, not a container
+            // that merely exposes it through accessibility.
+            CGFloat area = view.bounds.size.width * view.bounds.size.height;
+            if (area > 0 && area < anchorArea) {
+              anchor = view;
+              anchorArea = area;
+            }
+          } else if ([text isEqualToString:@"Get Nitro"]) {
+            [signals addObject:@"getNitro"];
+          } else if ([text isEqualToString:@"Settings"]) {
+            [signals addObject:@"settingsTitle"];
+          } else if ([text isEqualToString:@"Search"]) {
+            [signals addObject:@"search"];
+            CGFloat area = view.bounds.size.width * view.bounds.size.height;
+            if (area > 0 && area < searchArea) {
+              search = view;
+              searchArea = area;
+            }
+          } else if ([text isEqualToString:@"Account"] ||
+                     [text isEqualToString:@"My Account"]) {
+            [signals addObject:@"accountRow"];
+          } else if ([text isEqualToString:@"Billing Settings"] ||
+                     [text isEqualToString:@"Data & Privacy"]) {
+            [signals addObject:@"settingsRows"];
+          }
+        }
+        if (depth < 40) {
+          for (UIView *sub in view.subviews) {
+            [stack addObject:sub];
+            [depths addObject:@(depth + 1)];
+          }
+        }
+      }
+      NSInteger score = 0;
+      if ([signals containsObject:@"accountSettings"]) score += 3;
+      if ([signals containsObject:@"getNitro"]) score += 2;
+      if ([signals containsObject:@"settingsTitle"]) score += 2;
+      if ([signals containsObject:@"search"]) score += 1;
+      if ([signals containsObject:@"accountRow"]) score += 1;
+      if ([signals containsObject:@"settingsRows"]) score += 1;
+      if (score > bestScore) {
+        bestScore = score;
+        bestWindow = window;
+        bestAnchor = anchor;
+        bestSearch = search;
+        bestSignals = signals;
+      }
+    }
+
+    if (existingSection) CDSettingsSectionView = existingSection;
+    if (existingPill) CDSettingsPillView = existingPill;
+    BOOL sectionInHierarchy = existingSection &&
+        existingSection.superview &&
+        ![existingSection.superview isKindOfClass:UIWindow.class];
+    // Detected: strong signal combo, or our section is already in the
+    // sheet (rows may have scrolled/virtualized away since insertion).
+    BOOL detected = bestScore >= 4 &&
+        ([bestSignals containsObject:@"accountSettings"] ||
+         [bestSignals containsObject:@"getNitro"]);
+    if (sectionInHierarchy) detected = YES;
+
+    if (detected && !CDSettingsDetectedState)
+      [CDSettings.shared bumpCounter:@"settingsDetected"];
+    CDSettingsDetectedState = detected;
+
+    if (!detected) {
+      CDSettingsMissReason = [NSString stringWithFormat:
+          @"signals=%@ score=%ld",
+          bestSignals.count
+              ? [bestSignals.allObjects componentsJoinedByString:@","]
+              : @"none",
+          (long)bestScore];
+      // Not Settings: pill and overlay must not linger on other screens.
+      // An in-hierarchy section stays with its sheet.
+      if (CDSettingsPillView) {
+        [CDSettingsPillView removeFromSuperview];
+        CDSettingsPillView = nil;
+      }
+      CDPillShownState = NO;
+      if (existingSection &&
+          [existingSection.superview isKindOfClass:UIWindow.class]) {
+        [existingSection removeFromSuperview];
+        CDSettingsSectionView = nil;
+      }
+      CDSettingsInsertedState = sectionInHierarchy;
+      return;
+    }
+
+    UIWindow *window = bestWindow ?: existingSection.window;
+    if (!window) {
+      CDSettingsMissReason = @"detected but no window";
+      return;
+    }
+    BOOL inserted = NO;
+    if (bestAnchor) {
+      inserted = CDInsertSettingsSection(bestAnchor, window);
+      if (!inserted)
+        CDSettingsMissReason = @"anchor found, no insertion parent";
+    } else if (sectionInHierarchy) {
+      inserted = YES;
+    } else {
+      CDSettingsMissReason = @"detected via signals, no Account Settings anchor view";
+    }
+
+    if (!inserted && !sectionInHierarchy) {
+      // Overlay fallback: card under Search (or near the top), plus pill.
+      UIView *section = CDSettingsSectionView;
+      if (!section || section.superview != window) {
+        [section removeFromSuperview];
+        section = CDBuildSettingsSection(window.bounds.size.width - 32);
+        [window addSubview:section];
+        CDSettingsSectionView = section;
+      }
+      CGFloat y = window.safeAreaInsets.top + 140;
+      if (bestSearch) {
+        CGRect searchFrame =
+            [bestSearch convertRect:bestSearch.bounds toView:window];
+        if (searchFrame.size.height > 0)
+          y = CGRectGetMaxY(searchFrame) + 12;
+      }
+      section.frame = CGRectMake(16, y, window.bounds.size.width - 32,
+                                 section.frame.size.height);
+      [window bringSubviewToFront:section];
+      CDShowSettingsPill(window);
+      if (!CDPillShownState)
+        [CDSettings.shared bumpCounter:@"pillShown"];
+      CDPillShownState = YES;
+    } else {
+      // Section is in the sheet: pill would just clutter it.
+      if (CDSettingsPillView) {
+        [CDSettingsPillView removeFromSuperview];
+        CDSettingsPillView = nil;
+      }
+      CDPillShownState = NO;
+      CDSettingsMissReason = @"inserted above Account Settings";
+    }
+    if (inserted && !CDSettingsInsertedState) {
+      [CDSettings.shared bumpCounter:@"settingsInserted"];
+      [CDSettings.shared bumpCounter:@"settingsEntry.injected"];
+      CDLog(@"Cordz section inserted above Account Settings");
+    }
+    CDSettingsInsertedState = inserted;
+  } @catch (NSException *e) {
+    CDSettingsMissReason = [NSString stringWithFormat:@"scan exception: %@",
+                               e.reason ?: e.name];
+    CDLog([NSString stringWithFormat:@"settings scan failed: %@", e.reason]);
+  }
 }
 
 static void CDPictureInPictureScan(void) {
@@ -624,6 +1112,14 @@ void CDFeaturesInstall(void) {
     BOOL audio = CDSwizzle(AVAudioPlayer.class, @selector(play),
                            @selector(cd_play));
     CDHookState[@"audio"] = @(audio);
+    // Settings entry rescans: layout + appearance, installed even in safe
+    // mode (menu entry must work there). Coalesced/throttled in the scan.
+    BOOL layout = CDSwizzle(UIView.class, @selector(layoutSubviews),
+                            @selector(cd_layoutSubviews));
+    BOOL appear = CDSwizzle(UIViewController.class,
+                            @selector(viewDidAppear:),
+                            @selector(cd_viewDidAppear:));
+    CDHookState[@"settingsScan"] = @(layout && appear);
     CDModsInstall();
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
            net, shake, CDSafeMode]);
@@ -656,6 +1152,8 @@ void CDFeaturesInstall(void) {
 
 void CDFeaturesApply(void) {
   CDScanApply();
+  CDLastSettingsScan = 0;
+  CDSettingsEntryScan();
 }
 
 NSString *CDFeaturesDiagnostics(void) {
@@ -663,8 +1161,15 @@ NSString *CDFeaturesDiagnostics(void) {
   [out appendFormat:@"Cordz %@\n", CDVersion];
   [out appendFormat:@"Stage: %ld  Safe mode: %@\n", (long)CDStage,
        CDSafeMode ? @"ON (hooks paused)" : @"off"];
-  [out appendFormat:@"Hooks: network=%@ shake=%@\n",
-       CDHookState[@"network"] ?: @"?", CDHookState[@"shake"] ?: @"?"];
+  [out appendFormat:@"Hooks: network=%@ shake=%@ settingsScan=%@\n",
+       CDHookState[@"network"] ?: @"?", CDHookState[@"shake"] ?: @"?",
+       CDHookState[@"settingsScan"] ?: @"?"];
+  [out appendFormat:@"Settings entry: detected=%@ inserted=%@ pill=%@\n",
+       CDSettingsDetectedState ? @"yes" : @"no",
+       CDSettingsInsertedState ? @"yes" : @"no",
+       CDPillShownState ? @"yes" : @"no"];
+  [out appendFormat:@"Settings entry last state: %@\n",
+       CDSettingsMissReason ?: @"unknown"];
   [out appendFormat:@"Tier 1 mods: %lu/%lu implemented, %lu coming\n",
        (unsigned long)[CDData implementedCountForTier:1],
        (unsigned long)[CDData tierOneMods].count,

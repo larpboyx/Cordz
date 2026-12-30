@@ -4,11 +4,11 @@ Group DMs Cordz knows about. Gear opens the list.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.2
+- Version: 1.0.0-beta.3
 - Icon: SF Symbol `person.3.fill`
 - Permissions used: `discord.relationships`, `ui.dialogs`
 
-Implemented in Cordz 1.0.0-beta.2. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.3. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View group DMs.
 

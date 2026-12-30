@@ -42,6 +42,9 @@ extern NSString *const CDVersion;
 - (void)resetCounters;
 
 + (void)cdOpenMenu;
++ (void)cdOpenMenuPage:(nullable NSString *)page;
+// Settings-section row target: page in sender.accessibilityIdentifier.
++ (void)cdOpenMenuPageButton:(UIButton *)sender;
 - (void)resetAll;
 @end
 

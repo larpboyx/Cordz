@@ -3,7 +3,7 @@
 id = "keep-current-channel"
 name = "KeepCurrentChannel"
 description = "Returns to your channel after switching accounts."
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 tier = 1
 status = "implemented"
 icon = "arrow.uturn.backward.circle"

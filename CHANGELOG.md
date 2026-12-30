@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.0-beta.3
+
+Settings entry fixed: Cordz was not appearing in Discord Settings.
+
+- The Cordz category (Cordz / Plugins / Design / Updates) is now inserted
+  inside Discord's Settings sheet above Account Settings, matching the
+  approved mockup, and each row opens that Cordz page. Previously only a
+  pill existed, gated on exact UILabel text in a shallow one-window scan,
+  which Phoenix surfaces can miss silently.
+- Detection reads label text, button titles, placeholders and
+  accessibility label/value/elements across every normal window, deeper,
+  and re-scans on layout and appearance (throttled, coalesced), not only
+  on the timer. Insertion is tagged and idempotent, re-shifts if Discord
+  relayouts over it, and the pill shows only when insertion fails.
+- Works in safe mode (menu entry is safe mode's purpose); shake unchanged.
+- Diagnostics shows Settings entry detected/inserted/pill plus the last
+  state/miss reason, with settingsDetected/settingsInserted/pillShown
+  counters.
+
 ## 1.0.0-beta.2
 
 "Make it support all": every Tier 1 mod implemented, Tier 2 added, astral
