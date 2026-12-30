@@ -7,21 +7,23 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <stdlib.h>
 
-// Menu rebuilt to Dieu's trimmed grey mockup: screens #171717, cards
-// #222222 radius 20, search/chips #232323 pills, section labels #a2a2a2,
-// 34pt icon tiles, grey switches/buttons (no pink). Settings section rows
-// are lowercase cordz / plugins / design / marketplace / updates.
+// Menu styled like normal Discord Settings (Dieu, beta.7 screenshots):
+// sheet #1a1a1e, cards #2c2c32 radius 20 at 16pt margins, plain white
+// 24pt icons with no tiles, blurple #5865f2 primary buttons/switches,
+// section labels like "Account Settings". Settings section rows are
+// lowercase cordz / plugins / design / marketplace / updates.
 // Marketplace is the built-in catalog only: Get enables a built-in mod or
 // applies a theme; nothing is downloaded and no store backend exists.
 // SF Symbols only, no emoji. Every row is wired or Coming-labeled.
 
 static UIColor *CDGrey(NSString *hex) { return [CDSettings colorFromHex:hex]; }
-static UIColor *CDScreenColor(void) { return CDGrey(@"#171717"); }
-static UIColor *CDCardColor(void) { return CDGrey(@"#222222"); }
-static UIColor *CDPillColor(void) { return CDGrey(@"#232323"); }
-static UIColor *CDTileColor(void) { return CDGrey(@"#333333"); }
-static UIColor *CDMutedColor(void) { return CDGrey(@"#a2a2a2"); }
-static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
+static UIColor *CDScreenColor(void) { return CDGrey(@"#1a1a1e"); }
+static UIColor *CDCardColor(void) { return CDGrey(@"#2c2c32"); }
+static UIColor *CDPillColor(void) { return CDGrey(@"#1e1e24"); }
+static UIColor *CDMutedColor(void) { return CDGrey(@"#b5bac1"); }
+static UIColor *CDBlurpleColor(void) { return CDGrey(@"#5865f2"); }
+static UIColor *CDBorderColor(void) { return CDGrey(@"#3a3a42"); }
+static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 // Gradient-backed view: CALayer has no autoresizingMask on iOS, so the
 // gradient lives in a view pinned by constraints and resizes with it.
@@ -54,17 +56,17 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                                                weight:UIFontWeightRegular];
   _textView.textColor = UIColor.whiteColor;
   _textView.backgroundColor = CDCardColor();
-  _textView.layer.cornerRadius = 14;
+  _textView.layer.cornerRadius = 20;
   _textView.translatesAutoresizingMaskIntoConstraints = NO;
   [self.view addSubview:hint];
   [self.view addSubview:_textView];
   [NSLayoutConstraint activateConstraints:@[
     [hint.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
-    [hint.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
-    [hint.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
+    [hint.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+    [hint.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
     [_textView.topAnchor constraintEqualToAnchor:hint.bottomAnchor constant:12],
-    [_textView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:20],
-    [_textView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-20],
+    [_textView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+    [_textView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
     [_textView.heightAnchor constraintEqualToConstant:260],
   ]];
   self.navigationController.navigationBarHidden = NO;
@@ -94,7 +96,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                                           weight:UIFontWeightRegular];
   text.textColor = [UIColor colorWithWhite:1 alpha:0.85];
   text.backgroundColor = CDCardColor();
-  text.layer.cornerRadius = 16;
+  text.layer.cornerRadius = 20;
   text.translatesAutoresizingMaskIntoConstraints = NO;
   [self.view addSubview:text];
   [NSLayoutConstraint activateConstraints:@[
@@ -184,63 +186,51 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 }
 
 - (UILabel *)sectionLabel:(NSString *)text {
-  UILabel *label = [self label:text size:14 weight:UIFontWeightSemibold
-                         color:CDMutedColor()];
-  // Mockup indents section labels 14pt past the card edge.
+  UILabel *label = [self label:text size:15 weight:UIFontWeightSemibold
+                         color:CDGrey(@"#dbdee1")];
+  // Discord section labels sit at the card margin, like Account Settings.
   UIView *wrap = [UIView new];
   label.translatesAutoresizingMaskIntoConstraints = NO;
   [wrap addSubview:label];
   [NSLayoutConstraint activateConstraints:@[
-    [label.leadingAnchor constraintEqualToAnchor:wrap.leadingAnchor constant:14],
+    [label.leadingAnchor constraintEqualToAnchor:wrap.leadingAnchor],
     [label.trailingAnchor constraintEqualToAnchor:wrap.trailingAnchor],
-    [label.topAnchor constraintEqualToAnchor:wrap.topAnchor constant:10],
+    [label.topAnchor constraintEqualToAnchor:wrap.topAnchor constant:14],
     [label.bottomAnchor constraintEqualToAnchor:wrap.bottomAnchor],
   ]];
   return (UILabel *)wrap;
 }
 
-- (UIView *)iconTile:(NSString *)symbol cordzSection:(BOOL)cordzSection {
-  UIView *tile = [UIView new];
-  tile.backgroundColor = cordzSection
-      ? [CDMutedColor() colorWithAlphaComponent:0.16] : CDTileColor();
-  tile.layer.cornerRadius = 10;
-  [tile.widthAnchor constraintEqualToConstant:34].active = YES;
-  [tile.heightAnchor constraintEqualToConstant:34].active = YES;
+- (UIView *)plainIcon:(NSString *)symbol cordzSection:(BOOL)cordzSection {
+  // Normal Discord rows: plain white icon, no tile behind it.
+  (void)cordzSection;
   UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:19 weight:UIImageSymbolWeightMedium];
+      configurationWithPointSize:24 weight:UIImageSymbolWeightRegular];
   UIImageView *icon = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:symbol
                             withConfiguration:config]];
-  icon.tintColor = cordzSection ? CDGrey(@"#b5b5b5") : CDGrey(@"#f3f3f3");
+  icon.tintColor = UIColor.whiteColor;
   icon.contentMode = UIViewContentModeScaleAspectFit;
-  icon.translatesAutoresizingMaskIntoConstraints = NO;
-  [tile addSubview:icon];
-  [NSLayoutConstraint activateConstraints:@[
-    [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
-    [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
-    [icon.widthAnchor constraintLessThanOrEqualToConstant:23],
-    [icon.heightAnchor constraintLessThanOrEqualToConstant:23],
-  ]];
-  return tile;
+  [icon.widthAnchor constraintEqualToConstant:28].active = YES;
+  [icon.heightAnchor constraintEqualToConstant:28].active = YES;
+  return icon;
 }
 
 - (UIView *)chevron {
   UIImageView *chev = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-  chev.tintColor = CDMutedColor();
+  chev.tintColor = CDGrey(@"#949ba4");
   chev.contentMode = UIViewContentModeScaleAspectFit;
-  [chev.widthAnchor constraintEqualToConstant:14].active = YES;
-  [chev.heightAnchor constraintEqualToConstant:18].active = YES;
+  [chev.widthAnchor constraintEqualToConstant:12].active = YES;
+  [chev.heightAnchor constraintEqualToConstant:16].active = YES;
   return chev;
 }
 
 - (UIView *)comingPill {
   UILabel *pill = [self label:@"Coming" size:11 weight:UIFontWeightBold
-                        color:CDGrey(@"#b6b6b6")];
+                        color:UIColor.whiteColor];
   pill.textAlignment = NSTextAlignmentCenter;
-  pill.layer.borderWidth = 1;
-  pill.layer.borderColor =
-      [CDGrey(@"#b6b6b6") colorWithAlphaComponent:0.55].CGColor;
+  pill.backgroundColor = CDBlurpleColor();
   pill.layer.cornerRadius = 11;
   pill.clipsToBounds = YES;
   [pill.widthAnchor constraintGreaterThanOrEqualToConstant:62].active = YES;
@@ -248,7 +238,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   return pill;
 }
 
-// Grey switch: #d4d4d4 track + #222222 knob when on, #505050 + white off.
+// Discord switch: blurple track when on, #4e5058 when off, white knob.
 - (UIButton *)toggleOn:(BOOL)on enabled:(BOOL)enabled
             identifier:(NSString *)identifier {
   UIButton *toggle = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -256,9 +246,9 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   toggle.enabled = enabled;
   toggle.alpha = enabled ? 1 : 0.45;
   toggle.accessibilityIdentifier = identifier;
-  toggle.layer.cornerRadius = 16;
-  [toggle.widthAnchor constraintEqualToConstant:52].active = YES;
-  [toggle.heightAnchor constraintEqualToConstant:32].active = YES;
+  toggle.layer.cornerRadius = 15;
+  [toggle.widthAnchor constraintEqualToConstant:50].active = YES;
+  [toggle.heightAnchor constraintEqualToConstant:30].active = YES;
   UIView *knob = [UIView new];
   knob.tag = 99;
   knob.userInteractionEnabled = NO;
@@ -277,11 +267,10 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 }
 
 - (void)paintToggle:(UIButton *)toggle {
-  toggle.backgroundColor = toggle.selected ? CDLightColor()
-                                           : CDGrey(@"#505050");
+  toggle.backgroundColor = toggle.selected ? CDBlurpleColor()
+                                           : CDGrey(@"#4e5058");
   UIView *knob = [toggle viewWithTag:99];
-  knob.backgroundColor = toggle.selected ? CDGrey(@"#222222")
-                                         : UIColor.whiteColor;
+  knob.backgroundColor = UIColor.whiteColor;
   for (NSLayoutConstraint *c in toggle.constraints)
     if (c.firstItem == knob &&
         (c.firstAttribute == NSLayoutAttributeLeading ||
@@ -295,7 +284,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                                        constant:3].active = YES;
 }
 
-// One mockup row: 34pt tile, title (+subtitle), value/Coming/accessory.
+// One Discord row: plain icon, title (+subtitle), value/Coming/accessory.
 - (UIView *)rowIcon:(NSString *)icon title:(NSString *)title
                 sub:(NSString *)sub value:(NSString *)value
           accessory:(UIView *)accessory action:(SEL)action
@@ -310,24 +299,24 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   }
   UIStackView *inner = [UIStackView new];
   inner.axis = UILayoutConstraintAxisHorizontal;
-  inner.spacing = 14;
+  inner.spacing = 12;
   inner.alignment = UIStackViewAlignmentCenter;
   inner.translatesAutoresizingMaskIntoConstraints = NO;
   [row addSubview:inner];
   [NSLayoutConstraint activateConstraints:@[
-    [inner.topAnchor constraintEqualToAnchor:row.topAnchor constant:11],
-    [inner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-11],
-    [inner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:14],
-    [inner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-14],
-    [row.heightAnchor constraintGreaterThanOrEqualToConstant:62],
+    [inner.topAnchor constraintEqualToAnchor:row.topAnchor constant:10],
+    [inner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
+    [inner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:16],
+    [inner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-16],
+    [row.heightAnchor constraintGreaterThanOrEqualToConstant:56],
   ]];
-  [inner addArrangedSubview:[self iconTile:icon cordzSection:cordzSection]];
+  [inner addArrangedSubview:[self plainIcon:icon cordzSection:cordzSection]];
   UIStackView *texts = [UIStackView new];
   texts.axis = UILayoutConstraintAxisVertical;
   texts.spacing = 2;
-  [texts addArrangedSubview:[self label:title size:16
-                                 weight:UIFontWeightMedium
-                                  color:CDGrey(@"#f3f3f3")]];
+  [texts addArrangedSubview:[self label:title size:16.5
+                                 weight:UIFontWeightRegular
+                                  color:UIColor.whiteColor]];
   if (sub.length)
     [texts addArrangedSubview:[self label:sub size:13.5
                                    weight:UIFontWeightRegular
@@ -369,12 +358,12 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
       UIView *hairWrap = [UIView new];
       [hairWrap.heightAnchor constraintEqualToConstant:1].active = YES;
       UIView *hair = [UIView new];
-      hair.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
+      hair.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
       hair.translatesAutoresizingMaskIntoConstraints = NO;
       [hairWrap addSubview:hair];
       [NSLayoutConstraint activateConstraints:@[
-        [hair.leadingAnchor constraintEqualToAnchor:hairWrap.leadingAnchor constant:62],
-        [hair.trailingAnchor constraintEqualToAnchor:hairWrap.trailingAnchor constant:-14],
+        [hair.leadingAnchor constraintEqualToAnchor:hairWrap.leadingAnchor constant:56],
+        [hair.trailingAnchor constraintEqualToAnchor:hairWrap.trailingAnchor constant:-16],
         [hair.topAnchor constraintEqualToAnchor:hairWrap.topAnchor],
         [hair.bottomAnchor constraintEqualToAnchor:hairWrap.bottomAnchor],
       ]];
@@ -389,16 +378,16 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 - (UIButton *)roundButton:(NSString *)symbol action:(SEL)action
                identifier:(NSString *)identifier {
   UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-  button.backgroundColor = CDPillColor();
-  button.layer.cornerRadius = 24;
+  button.backgroundColor = CDCardColor();
+  button.layer.cornerRadius = 20;
   button.accessibilityIdentifier = identifier;
-  [button.widthAnchor constraintEqualToConstant:48].active = YES;
-  [button.heightAnchor constraintEqualToConstant:48].active = YES;
+  [button.widthAnchor constraintEqualToConstant:40].active = YES;
+  [button.heightAnchor constraintEqualToConstant:40].active = YES;
   UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:20 weight:UIFontWeightSemibold];
+      configurationWithPointSize:18 weight:UIFontWeightSemibold];
   [button setImage:[UIImage systemImageNamed:symbol withConfiguration:config]
           forState:UIControlStateNormal];
-  button.tintColor = CDGrey(@"#dddddd");
+  button.tintColor = UIColor.whiteColor;
   if (action)
     [button addTarget:self action:action
         forControlEvents:UIControlEventTouchUpInside];
@@ -408,26 +397,24 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 - (void)topBar:(NSString *)title {
   UIStackView *bar = [UIStackView new];
   bar.axis = UILayoutConstraintAxisHorizontal;
-  bar.spacing = 10;
+  bar.spacing = 6;
   bar.alignment = UIStackViewAlignmentCenter;
-  if ([self.page isEqualToString:@"home"]) {
-    UIButton *close = [self roundButton:@"xmark"
-                                 action:@selector(cdCloseMenu)
-                             identifier:nil];
-    [close.widthAnchor constraintEqualToConstant:44].active = YES;
-    [close.heightAnchor constraintEqualToConstant:44].active = YES;
-    close.layer.cornerRadius = 22;
-    [bar addArrangedSubview:close];
-  } else {
-    UIButton *back = [self roundButton:@"arrow.left"
-                                action:@selector(goBack)
-                            identifier:nil];
-    [back.widthAnchor constraintEqualToConstant:44].active = YES;
-    [back.heightAnchor constraintEqualToConstant:44].active = YES;
-    back.layer.cornerRadius = 22;
-    [bar addArrangedSubview:back];
-  }
-  [bar addArrangedSubview:[self label:title size:24
+  // Discord top bar: plain X / back chevron, no button background.
+  UIButton *nav = [UIButton buttonWithType:UIButtonTypeCustom];
+  BOOL home = [self.page isEqualToString:@"home"];
+  UIImageSymbolConfiguration *navConfig = [UIImageSymbolConfiguration
+      configurationWithPointSize:17 weight:UIFontWeightSemibold];
+  [nav setImage:[UIImage systemImageNamed:home ? @"xmark" : @"chevron.left"
+                        withConfiguration:navConfig]
+       forState:UIControlStateNormal];
+  nav.tintColor = CDGrey(@"#dbdee1");
+  [nav.widthAnchor constraintEqualToConstant:32].active = YES;
+  [nav.heightAnchor constraintEqualToConstant:40].active = YES;
+  [nav addTarget:self
+          action:home ? @selector(cdCloseMenu) : @selector(goBack)
+      forControlEvents:UIControlEventTouchUpInside];
+  [bar addArrangedSubview:nav];
+  [bar addArrangedSubview:[self label:title size:20
                                weight:UIFontWeightBold
                                 color:UIColor.whiteColor]];
   [self.stack addArrangedSubview:bar];
@@ -445,18 +432,20 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   row.alignment = UIStackViewAlignmentCenter;
   UIView *pill = [UIView new];
   pill.backgroundColor = CDPillColor();
-  pill.layer.cornerRadius = 24;
-  [pill.heightAnchor constraintEqualToConstant:48].active = YES;
+  pill.layer.cornerRadius = 12;
+  pill.layer.borderWidth = 1;
+  pill.layer.borderColor = CDBorderColor().CGColor;
+  [pill.heightAnchor constraintEqualToConstant:44].active = YES;
   UIImageView *mag = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:@"magnifyingglass"]];
-  mag.tintColor = CDMutedColor();
+  mag.tintColor = CDGrey(@"#949ba4");
   mag.translatesAutoresizingMaskIntoConstraints = NO;
   [pill addSubview:mag];
   UITextField *field = [UITextField new];
   field.tag = 777;
   field.placeholder = placeholder;
   field.text = self.query;
-  field.textColor = CDGrey(@"#f3f3f3");
+  field.textColor = UIColor.whiteColor;
   field.font = [UIFont systemFontOfSize:16];
   field.delegate = self;
   field.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -510,18 +499,16 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 - (void)note:(NSString *)text {
   UIView *card = [UIView new];
   card.backgroundColor = CDCardColor();
-  card.layer.cornerRadius = 12;
-  card.layer.borderWidth = 1;
-  card.layer.borderColor = CDGrey(@"#353535").CGColor;
+  card.layer.cornerRadius = 20;
   UILabel *label = [self label:text size:14 weight:UIFontWeightRegular
-                         color:CDGrey(@"#dddddd")];
+                         color:CDGrey(@"#dbdee1")];
   label.translatesAutoresizingMaskIntoConstraints = NO;
   [card addSubview:label];
   [NSLayoutConstraint activateConstraints:@[
     [label.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
     [label.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12],
-    [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
-    [label.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
+    [label.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
+    [label.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
   ]];
   [self.stack addArrangedSubview:card];
 }
@@ -621,14 +608,12 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                  action:(SEL)action identifier:(NSString *)identifier {
   UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
   button.backgroundColor = CDCardColor();
-  button.layer.cornerRadius = 16;
-  button.layer.borderWidth = 1;
-  button.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.06].CGColor;
+  button.layer.cornerRadius = 20;
   button.accessibilityIdentifier = identifier;
-  [button.heightAnchor constraintGreaterThanOrEqualToConstant:84].active = YES;
+  [button.heightAnchor constraintGreaterThanOrEqualToConstant:72].active = YES;
   UIStackView *inner = [UIStackView new];
   inner.axis = UILayoutConstraintAxisVertical;
-  inner.spacing = 9;
+  inner.spacing = 7;
   inner.alignment = UIStackViewAlignmentCenter;
   inner.userInteractionEnabled = NO;
   inner.translatesAutoresizingMaskIntoConstraints = NO;
@@ -640,14 +625,14 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     [inner.trailingAnchor constraintLessThanOrEqualToAnchor:button.trailingAnchor constant:-6],
   ]];
   UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:24 weight:UIFontWeightMedium];
+      configurationWithPointSize:22 weight:UIFontWeightRegular];
   UIImageView *image = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:icon withConfiguration:config]];
-  image.tintColor = CDGrey(@"#f3f3f3");
+  image.tintColor = UIColor.whiteColor;
   [inner addArrangedSubview:image];
-  [inner addArrangedSubview:[self label:title size:14.5
-                                 weight:UIFontWeightMedium
-                                  color:CDGrey(@"#f3f3f3")]];
+  [inner addArrangedSubview:[self label:title size:14
+                                 weight:UIFontWeightSemibold
+                                  color:UIColor.whiteColor]];
   [button addTarget:self action:action
       forControlEvents:UIControlEventTouchUpInside];
   return button;
@@ -658,22 +643,20 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   [self.stack addArrangedSubview:
       [self searchRow:@"Search addons and settings" roundButtons:@[]]];
 
-  // Hero: plug mark in rounded tile, name, version.
+  // Hero: plain plug mark, name, version, kept small like Discord.
   UIStackView *hero = [UIStackView new];
   hero.axis = UILayoutConstraintAxisVertical;
   hero.spacing = 4;
   hero.alignment = UIStackViewAlignmentCenter;
   UIView *mark = [UIView new];
-  mark.backgroundColor = [CDMutedColor() colorWithAlphaComponent:0.14];
-  mark.layer.cornerRadius = 20;
-  [mark.widthAnchor constraintEqualToConstant:72].active = YES;
-  [mark.heightAnchor constraintEqualToConstant:72].active = YES;
+  [mark.widthAnchor constraintEqualToConstant:48].active = YES;
+  [mark.heightAnchor constraintEqualToConstant:48].active = YES;
   UIImageSymbolConfiguration *markConfig = [UIImageSymbolConfiguration
-      configurationWithPointSize:36 weight:UIFontWeightMedium];
+      configurationWithPointSize:40 weight:UIFontWeightRegular];
   UIImageView *plug = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:@"powerplug.fill"
                             withConfiguration:markConfig]];
-  plug.tintColor = CDMutedColor();
+  plug.tintColor = UIColor.whiteColor;
   plug.translatesAutoresizingMaskIntoConstraints = NO;
   [mark addSubview:plug];
   [NSLayoutConstraint activateConstraints:@[
@@ -681,7 +664,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     [plug.centerYAnchor constraintEqualToAnchor:mark.centerYAnchor],
   ]];
   [hero addArrangedSubview:mark];
-  [hero addArrangedSubview:[self label:@"cordz" size:22
+  [hero addArrangedSubview:[self label:@"cordz" size:20
                                 weight:UIFontWeightBold
                                  color:UIColor.whiteColor]];
   [hero addArrangedSubview:
@@ -837,11 +820,17 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
       @"code. Mod ideas inspired by their catalogs; astral plugin "
       @"compatibility is a clean-room shim on Pluto (MIT).",
       [CDSettings versionLabel]]];
-  UIButton *reset = [UIButton buttonWithType:UIButtonTypeSystem];
+  UIButton *reset = [UIButton buttonWithType:UIButtonTypeCustom];
+  reset.backgroundColor = CDCardColor();
+  reset.layer.cornerRadius = 20;
+  reset.contentHorizontalAlignment =
+      UIControlContentHorizontalAlignmentLeft;
+  reset.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
+  [reset.heightAnchor constraintEqualToConstant:56].active = YES;
   [reset setTitle:@"Reset Cordz settings" forState:UIControlStateNormal];
-  [reset setTitleColor:UIColor.systemRedColor forState:UIControlStateNormal];
-  reset.titleLabel.font = [UIFont systemFontOfSize:15
-                                            weight:UIFontWeightSemibold];
+  [reset setTitleColor:CDGrey(@"#fa777c") forState:UIControlStateNormal];
+  reset.titleLabel.font = [UIFont systemFontOfSize:16
+                                            weight:UIFontWeightRegular];
   [reset addTarget:self action:@selector(resetSettings)
       forControlEvents:UIControlEventTouchUpInside];
   [self.stack addArrangedSubview:reset];
@@ -995,7 +984,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     UIButton *gear = [UIButton buttonWithType:UIButtonTypeCustom];
     [gear setImage:[UIImage systemImageNamed:@"gearshape"]
           forState:UIControlStateNormal];
-    gear.tintColor = CDMutedColor();
+    gear.tintColor = CDGrey(@"#dbdee1");
     gear.accessibilityIdentifier = mod[@"id"];
     [gear.widthAnchor constraintEqualToConstant:32].active = YES;
     [gear.heightAnchor constraintEqualToConstant:32].active = YES;
@@ -1040,7 +1029,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
       UIButton *remove = [UIButton buttonWithType:UIButtonTypeCustom];
       [remove setImage:[UIImage systemImageNamed:@"trash"]
               forState:UIControlStateNormal];
-      remove.tintColor = UIColor.systemRedColor;
+      remove.tintColor = CDGrey(@"#fa777c");
       remove.accessibilityIdentifier = plugin.pluginID;
       [remove.widthAnchor constraintEqualToConstant:32].active = YES;
       [remove.heightAnchor constraintEqualToConstant:32].active = YES;
@@ -1281,7 +1270,9 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
              action:(SEL)action {
   UIView *bar = [UIView new];
   bar.backgroundColor = CDPillColor();
-  bar.layer.cornerRadius = 21;
+  bar.layer.cornerRadius = 12;
+  bar.layer.borderWidth = 1;
+  bar.layer.borderColor = CDBorderColor().CGColor;
   UIStackView *inner = [UIStackView new];
   inner.axis = UILayoutConstraintAxisHorizontal;
   inner.spacing = 0;
@@ -1298,11 +1289,11 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
     [button setTitle:chip forState:UIControlStateNormal];
     BOOL isActive = [chip isEqualToString:active];
-    button.backgroundColor = isActive ? CDGrey(@"#464646")
+    button.backgroundColor = isActive ? CDPressedColor()
                                       : UIColor.clearColor;
     [button setTitleColor:isActive ? UIColor.whiteColor : CDMutedColor()
                  forState:UIControlStateNormal];
-    button.layer.cornerRadius = 17;
+    button.layer.cornerRadius = 9;
     button.titleLabel.font =
         [UIFont systemFontOfSize:14.5 weight:UIFontWeightSemibold];
     button.accessibilityIdentifier = chip;
@@ -1323,16 +1314,16 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                identifier:(NSString *)identifier action:(SEL)action {
   UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
   [button setTitle:title forState:UIControlStateNormal];
-  button.backgroundColor = applied ? CDGrey(@"#3a3a3a") : CDLightColor();
-  [button setTitleColor:applied ? CDGrey(@"#eeeeee") : CDGrey(@"#161616")
+  button.backgroundColor = applied ? CDPressedColor() : CDBlurpleColor();
+  [button setTitleColor:applied ? CDGrey(@"#dbdee1") : UIColor.whiteColor
                forState:UIControlStateNormal];
-  button.layer.cornerRadius = 17;
+  button.layer.cornerRadius = 10;
   button.titleLabel.font =
       [UIFont systemFontOfSize:14 weight:UIFontWeightBold];
   button.accessibilityIdentifier = identifier;
   button.enabled = !applied;
   [button.widthAnchor constraintGreaterThanOrEqualToConstant:78].active = YES;
-  [button.heightAnchor constraintEqualToConstant:34].active = YES;
+  [button.heightAnchor constraintEqualToConstant:36].active = YES;
   if (action)
     [button addTarget:self action:action
         forControlEvents:UIControlEventTouchUpInside];
@@ -1390,7 +1381,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
       credit = theme[4];
   UIView *themeCard = [UIView new];
   themeCard.backgroundColor = CDCardColor();
-  themeCard.layer.cornerRadius = 18;
+  themeCard.layer.cornerRadius = 20;
   UIStackView *themeInner = [UIStackView new];
   themeInner.axis = UILayoutConstraintAxisVertical;
   themeInner.spacing = 10;
@@ -1406,7 +1397,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   themeTop.axis = UILayoutConstraintAxisHorizontal;
   themeTop.spacing = 14;
   themeTop.alignment = UIStackViewAlignmentCenter;
-  [themeTop addArrangedSubview:[self iconTile:@"paintpalette"
+  [themeTop addArrangedSubview:[self plainIcon:@"paintpalette"
                                cordzSection:NO]];
   [themeTop addArrangedSubview:[self label:current size:17
                                     weight:UIFontWeightBold
@@ -1416,9 +1407,9 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                             forAxis:UILayoutConstraintAxisHorizontal];
   [themeTop addArrangedSubview:spacer];
   UILabel *applied = [self label:@"Applied" size:12
-                          weight:UIFontWeightBold color:CDGrey(@"#121212")];
+                          weight:UIFontWeightBold color:UIColor.whiteColor];
   applied.textAlignment = NSTextAlignmentCenter;
-  applied.backgroundColor = CDGrey(@"#f3f3f3");
+  applied.backgroundColor = CDBlurpleColor();
   applied.layer.cornerRadius = 12;
   applied.clipsToBounds = YES;
   [applied.widthAnchor constraintGreaterThanOrEqualToConstant:70].active = YES;
@@ -1430,7 +1421,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
           @"%@. Themes recolour Cordz right away and tint Discord "
           @"surfaces where the ClientTheme mod can reach them.", credit]
              size:14.5 weight:UIFontWeightRegular
-            color:CDGrey(@"#b9b9b9")]];
+            color:CDMutedColor()]];
   [self.stack addArrangedSubview:themeCard];
 
   NSMutableArray *rows = [NSMutableArray array];
@@ -1473,32 +1464,31 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     BOOL isApplied = [current isEqualToString:theme[0]];
     UIView *swatch = [UIView new];
     swatch.backgroundColor = [CDSettings colorFromHex:theme[1]];
-    swatch.layer.cornerRadius = 10;
-    [swatch.widthAnchor constraintEqualToConstant:34].active = YES;
-    [swatch.heightAnchor constraintEqualToConstant:34].active = YES;
-    // Reuse row builder, then swap the tile for the theme swatch colour
-    // by tinting through the accessory-free path: build manually here.
+    swatch.layer.cornerRadius = 8;
+    [swatch.widthAnchor constraintEqualToConstant:28].active = YES;
+    [swatch.heightAnchor constraintEqualToConstant:28].active = YES;
+    // Theme rows carry the theme colour swatch instead of an icon.
     UIStackView *rowInner = [UIStackView new];
     rowInner.axis = UILayoutConstraintAxisHorizontal;
-    rowInner.spacing = 14;
+    rowInner.spacing = 12;
     rowInner.alignment = UIStackViewAlignmentCenter;
     rowInner.translatesAutoresizingMaskIntoConstraints = NO;
     UIView *row = [UIView new];
     [row addSubview:rowInner];
     [NSLayoutConstraint activateConstraints:@[
-      [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:11],
-      [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-11],
-      [rowInner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:14],
-      [rowInner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-14],
-      [row.heightAnchor constraintGreaterThanOrEqualToConstant:62],
+      [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:10],
+      [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
+      [rowInner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:16],
+      [rowInner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-16],
+      [row.heightAnchor constraintGreaterThanOrEqualToConstant:56],
     ]];
     [rowInner addArrangedSubview:swatch];
     UIStackView *texts = [UIStackView new];
     texts.axis = UILayoutConstraintAxisVertical;
     texts.spacing = 2;
-    [texts addArrangedSubview:[self label:theme[0] size:16
-                                   weight:UIFontWeightMedium
-                                    color:CDGrey(@"#f3f3f3")]];
+    [texts addArrangedSubview:[self label:theme[0] size:16.5
+                                   weight:UIFontWeightRegular
+                                    color:UIColor.whiteColor]];
     if (theme.count > 4)
       [texts addArrangedSubview:[self label:theme[4] size:13.5
                                      weight:UIFontWeightRegular
@@ -1545,7 +1535,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                  installed:(BOOL)installed coming:(BOOL)coming {
   UIView *card = [UIView new];
   card.backgroundColor = CDCardColor();
-  card.layer.cornerRadius = 18;
+  card.layer.cornerRadius = 20;
   UIStackView *inner = [UIStackView new];
   inner.axis = UILayoutConstraintAxisVertical;
   inner.spacing = 8;
@@ -1557,49 +1547,42 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     [inner.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
     [inner.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
   ]];
-  UIView *tile = [UIView new];
-  tile.backgroundColor = CDGrey(@"#373737");
-  tile.layer.cornerRadius = 14;
-  [tile.widthAnchor constraintEqualToConstant:48].active = YES;
-  [tile.heightAnchor constraintEqualToConstant:48].active = YES;
   UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:24 weight:UIFontWeightMedium];
+      configurationWithPointSize:28 weight:UIFontWeightRegular];
   UIImageView *image = [[UIImageView alloc]
       initWithImage:[UIImage systemImageNamed:icon withConfiguration:config]];
-  image.tintColor = CDGrey(@"#f3f3f3");
-  image.translatesAutoresizingMaskIntoConstraints = NO;
-  [tile addSubview:image];
-  [NSLayoutConstraint activateConstraints:@[
-    [image.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
-    [image.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
-  ]];
-  UIStackView *tileRow = [UIStackView new];
-  tileRow.axis = UILayoutConstraintAxisHorizontal;
-  [tileRow addArrangedSubview:tile];
+  image.tintColor = UIColor.whiteColor;
+  image.contentMode = UIViewContentModeScaleAspectFit;
+  [image.widthAnchor constraintEqualToConstant:32].active = YES;
+  [image.heightAnchor constraintEqualToConstant:32].active = YES;
+  UIStackView *iconRow = [UIStackView new];
+  iconRow.axis = UILayoutConstraintAxisHorizontal;
+  iconRow.alignment = UIStackViewAlignmentCenter;
+  [iconRow addArrangedSubview:image];
   UIView *spacer = [UIView new];
   [spacer setContentHuggingPriority:UILayoutPriorityDefaultLow
                             forAxis:UILayoutConstraintAxisHorizontal];
-  [tileRow addArrangedSubview:spacer];
-  if (coming) [tileRow addArrangedSubview:[self comingPill]];
-  [inner addArrangedSubview:tileRow];
+  [iconRow addArrangedSubview:spacer];
+  if (coming) [iconRow addArrangedSubview:[self comingPill]];
+  [inner addArrangedSubview:iconRow];
   [inner addArrangedSubview:[self label:name size:15.5
                                  weight:UIFontWeightBold
                                   color:UIColor.whiteColor]];
   UILabel *descLabel = [self label:desc size:13
                             weight:UIFontWeightRegular
-                             color:CDGrey(@"#dddddd")];
+                             color:CDMutedColor()];
   [descLabel setContentHuggingPriority:UILayoutPriorityDefaultLow
                                forAxis:UILayoutConstraintAxisVertical];
   [inner addArrangedSubview:descLabel];
   UIButton *get = [UIButton buttonWithType:UIButtonTypeCustom];
   [get setTitle:coming ? @"Coming" : (installed ? @"Installed" : @"Get")
        forState:UIControlStateNormal];
-  get.backgroundColor = (installed || coming) ? CDGrey(@"#3a3a3a")
-                                               : CDLightColor();
-  [get setTitleColor:(installed || coming) ? CDGrey(@"#eeeeee")
-                                           : CDGrey(@"#161616")
+  get.backgroundColor = (installed || coming) ? CDPressedColor()
+                                               : CDBlurpleColor();
+  [get setTitleColor:(installed || coming) ? CDGrey(@"#dbdee1")
+                                           : UIColor.whiteColor
             forState:UIControlStateNormal];
-  get.layer.cornerRadius = 19;
+  get.layer.cornerRadius = 10;
   get.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
   get.accessibilityIdentifier = identifier;
   get.enabled = !coming;
@@ -1662,8 +1645,8 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     button.configuration = chipConfig;
     [button setTitle:chip forState:UIControlStateNormal];
     BOOL active = [chip isEqualToString:self.marketChip];
-    button.backgroundColor = active ? CDGrey(@"#eeeeee") : CDCardColor();
-    [button setTitleColor:active ? CDGrey(@"#161616") : CDMutedColor()
+    button.backgroundColor = active ? CDBlurpleColor() : CDCardColor();
+    [button setTitleColor:active ? UIColor.whiteColor : CDMutedColor()
                  forState:UIControlStateNormal];
     button.layer.cornerRadius = 19;
     button.titleLabel.font =
@@ -1771,12 +1754,12 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   hero.spacing = 6;
   hero.alignment = UIStackViewAlignmentCenter;
   UIView *outer = [UIView new];
-  outer.backgroundColor = [CDGrey(@"#767676") colorWithAlphaComponent:0.18];
+  outer.backgroundColor = [CDGrey(@"#23a55a") colorWithAlphaComponent:0.18];
   outer.layer.cornerRadius = 32;
   [outer.widthAnchor constraintEqualToConstant:64].active = YES;
   [outer.heightAnchor constraintEqualToConstant:64].active = YES;
   UIView *innerCircle = [UIView new];
-  innerCircle.backgroundColor = CDGrey(@"#767676");
+  innerCircle.backgroundColor = CDGrey(@"#23a55a");
   innerCircle.layer.cornerRadius = 22;
   innerCircle.translatesAutoresizingMaskIntoConstraints = NO;
   [outer addSubview:innerCircle];
@@ -1797,7 +1780,7 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
     [check.centerYAnchor constraintEqualToAnchor:innerCircle.centerYAnchor],
   ]];
   [hero addArrangedSubview:outer];
-  [hero addArrangedSubview:[self label:@"Everything Is Up to Date" size:23
+  [hero addArrangedSubview:[self label:@"Everything Is Up to Date" size:20
                                 weight:UIFontWeightBold
                                  color:UIColor.whiteColor]];
   [hero addArrangedSubview:[self label:self.checkedLine size:14.5
