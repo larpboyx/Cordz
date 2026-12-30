@@ -3,7 +3,7 @@
 id = "permissions-viewer"
 name = "PermissionsViewer"
 description = "Your roles and permissions in the current server. Gear or /perms."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "lock.shield"

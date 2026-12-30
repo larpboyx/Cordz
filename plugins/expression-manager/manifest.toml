@@ -3,7 +3,7 @@
 id = "expression-manager"
 name = "ExpressionManager"
 description = "Send /cloneemoji with a custom emoji to clone it to your server."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "implemented"
 icon = "face.smiling.inverse"

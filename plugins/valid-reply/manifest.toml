@@ -3,7 +3,7 @@
 id = "valid-reply"
 name = "ValidReply"
 description = "Partial: reply previews restored from Cordz cache when possible."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "partial"
 icon = "arrowshape.turn.up.left.circle"

@@ -3,7 +3,7 @@
 id = "custom-status-presets"
 name = "CustomStatusPresets"
 description = "Saved custom statuses. Send /status name to set one."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "implemented"
 icon = "person.crop.circle.badge.checkmark"

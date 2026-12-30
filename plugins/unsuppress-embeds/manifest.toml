@@ -3,7 +3,7 @@
 id = "unsuppress-embeds"
 name = "UnsuppressEmbeds"
 description = "Suppressed embeds are shown again in your client."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "rectangle.on.rectangle"

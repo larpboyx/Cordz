@@ -3,7 +3,7 @@
 id = "fake-profile-themes"
 name = "FakeProfileThemes"
 description = "Partial: profile colours from a cordz-theme:#RRGGBB code in the bio."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "paintpalette.fill"

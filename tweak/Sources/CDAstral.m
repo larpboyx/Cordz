@@ -22,6 +22,7 @@ extern NSString *CDRuntimeDescription(void);
     @"authors" : self.authors ?: @[],
     @"directory" : self.directory ?: @"",
     @"enabled" : @(self.enabled),
+    @"lastError" : self.lastError ?: @"",
   };
 }
 + (instancetype)pluginFromDictionary:(NSDictionary *)dict {
@@ -36,6 +37,7 @@ extern NSString *CDRuntimeDescription(void);
   plugin.authors = dict[@"authors"];
   plugin.directory = dict[@"directory"];
   plugin.enabled = [dict[@"enabled"] boolValue];
+  plugin.lastError = [dict[@"lastError"] length] ? dict[@"lastError"] : nil;
   return plugin.pluginID.length ? plugin : nil;
 }
 @end
@@ -360,11 +362,14 @@ static NSString *CDFindManifest(NSString *dir) {
     NSString *errorMessage = nil;
     if (!CDRuntimeStartPlugin(plugin, &errorMessage)) {
       plugin.enabled = NO;
+      plugin.lastError = errorMessage ?: @"unknown runtime error";
       [self save];
       [CDSettings.shared bumpCounter:@"astral.startFailed"];
       NSLog(@"[Cordz] astral plugin %@ failed: %@", plugin.pluginID,
             errorMessage);
     } else {
+      plugin.lastError = nil;
+      [self save];
       [CDSettings.shared bumpCounter:@"astral.started"];
     }
   } else {
@@ -389,8 +394,11 @@ static NSString *CDFindManifest(NSString *dir) {
   [out appendFormat:@"Astral plugins: %lu imported, runtime: %@\n",
        (unsigned long)self.mutablePlugins.count, CDRuntimeDescription()];
   for (CDAstralPlugin *plugin in self.mutablePlugins)
-    [out appendFormat:@"  %@ %@ (%@) %@\n", plugin.name, plugin.version,
-         plugin.pluginID, plugin.enabled ? @"enabled" : @"disabled"];
+    [out appendFormat:@"  %@ %@ (%@) %@%@\n", plugin.name, plugin.version,
+         plugin.pluginID, plugin.enabled ? @"enabled" : @"disabled",
+         plugin.lastError.length
+             ? [NSString stringWithFormat:@" FAILED: %@", plugin.lastError]
+             : @""];
   [out appendString:CDRuntimeDiagnostics()];
   return out;
 }

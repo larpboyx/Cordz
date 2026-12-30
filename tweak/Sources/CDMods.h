@@ -20,6 +20,7 @@ extern "C" {
 #endif
 
 void CDModsInstall(void);
+void CDModsRegisterCommandsEarly(void);
 void CDModsCaptureGatewayTask(NSURLSessionWebSocketTask *task);
 void CDModsScan(UIWindow *window);
 void CDModsApply(void);

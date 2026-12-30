@@ -3,7 +3,7 @@
 id = "hide-chat-icons"
 name = "HideChatIcons"
 description = "Partial: hides gift, GIF, sticker and app buttons in the chat bar."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "eye.slash.circle"

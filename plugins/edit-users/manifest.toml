@@ -3,7 +3,7 @@
 id = "edit-users"
 name = "EditUsers"
 description = "Partial: rename how users appear in chat with your rules."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "person.crop.circle.badge.pencil"

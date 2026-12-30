@@ -792,6 +792,8 @@ static UIColor *CDPressedColor(void) {
     NSString *modID = [identifier substringFromIndex:4];
     [CDSettings.shared setModEnabled:sender.selected forID:modID];
     [self syncTogglesWithIdentifier:identifier selected:sender.selected];
+    if (sender.selected && CDModsNeedsGatewayData())
+      CDShowToast(@"Relaunch Discord once so this plugin can read live data.");
     CDModsOnToggle(modID, sender.selected);
     CDFeaturesApply();
   } else if ([identifier hasPrefix:@"astral:"]) {
@@ -803,7 +805,10 @@ static UIColor *CDPressedColor(void) {
         if (granted) {
           [[CDAstral shared] setPlugin:plugin enabled:YES];
           if (!plugin.enabled)
-            CDShowToast(@"Plugin could not start. See Diagnostics.");
+            CDShowToast(plugin.lastError.length
+                ? [NSString stringWithFormat:@"Plugin could not start: %@",
+                                             plugin.lastError]
+                : @"Plugin could not start. See Diagnostics.");
         }
         [self rebuild];
       }];

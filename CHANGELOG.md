@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0-beta.11
+
+- Fixed the cordz section in Discord Settings collapsing to icons
+  only over Account Settings. The section no longer uses
+  FlexibleWidth autoresizing inside Phoenix's container (which
+  shrank it on resize/reparent); its frame and inner layout are
+  repaired explicitly on scan, theme repaint, and its own layout,
+  and shift bookkeeping adopts the current parent instead of
+  giving up when Phoenix reparents the section.
+- Plugin execution fixes: safe-mode launch marker now clears once
+  hooks install (quick force-close/install-over no longer pauses
+  every plugin next launch), toggles persist immediately, built-in
+  commands register in the constructor instead of 4s after
+  activation, enabling a data mod toasts the one-relaunch
+  requirement, and imported plugin start failures carry their
+  reason into the toast and Diagnostics.
+
 ## 1.0.0-beta.10
 
 - Coming Soon plugins made to work where an honest path exists, and

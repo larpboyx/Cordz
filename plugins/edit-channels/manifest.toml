@@ -3,7 +3,7 @@
 id = "edit-channels"
 name = "EditChannels"
 description = "Partial: rename channels locally with your own rules. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "pencil"

@@ -3,7 +3,7 @@
 id = "implicit-relationships"
 name = "ImplicitRelationships"
 description = "Your relationships list. Gear or /relationships."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "implemented"
 icon = "person.2"

@@ -11,7 +11,7 @@
 <br />
 
 [![Stars](https://img.shields.io/github/stars/dmanase2030/Cordz?style=for-the-badge&labelColor=0c0c0c&color=ff6fb5)](https://github.com/dmanase2030/Cordz/stargazers)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.10-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.11-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
 [![Plugins](https://img.shields.io/badge/built--in_plugins-109-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](plugins/README.md)
 [![Platform](https://img.shields.io/badge/platform-iOS-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
@@ -39,7 +39,7 @@ Everything defaults OFF. Appearance mods apply across Discord surfaces defensive
 
 | Feature | Description |
 | --- | --- |
-| Plugins | [109 built-in mod cards](plugins/README.md) in Tier 1 and Tier 2 sections, with search, author, version chip, toggle, and a gear where a mod has settings or a viewer. Honest counts in beta.10: 64 working, 44 partial, 1 coming (VolumeBooster, blocked by the iOS volume cap). Working mods run on the send path, response/gateway data rewriting, or Cordz-owned command/gear/overlay surfaces; partial mods have real code on some surfaces only and say so on their card; the coming mod has a disabled toggle. Data-fed mods need one Discord relaunch after enabling so Cordz can read the uncompressed gateway feed. |
+| Plugins | [109 built-in mod cards](plugins/README.md) in Tier 1 and Tier 2 sections, with search, author, version chip, toggle, and a gear where a mod has settings or a viewer. Honest counts in beta.11: 64 working, 44 partial, 1 coming (VolumeBooster, blocked by the iOS volume cap). Working mods run on the send path, response/gateway data rewriting, or Cordz-owned command/gear/overlay surfaces; partial mods have real code on some surfaces only and say so on their card; the coming mod has a disabled toggle. Data-fed mods need one Discord relaunch after enabling so Cordz can read the uncompressed gateway feed. |
 | Astral plugin support | Import an astral plugin `.zip` or folder from Files and run it sandboxed on the Pluto runtime through Cordz's clean-room compatibility layer. See [docs/astral-compat.md](docs/astral-compat.md) for coverage. |
 | Native settings | A cordz category in Discord's Settings: cordz, plugins, design, marketplace, updates, in the trimmed grey style. |
 | Design | Themes / Icons / Emoji / Fonts / Sounds / Shaders / Bundles chips. 28 themes including **Cordz Pink**, **Discord** (restores the original) and 22 BetterDiscord palette ports (ClearVision, Tokyo Night, Nord, SoftX, Fluent, system24 and more, credited in Design) recolor the whole Discord UI immediately with Apply / Applied; icon, emoji and font packs arrive in a later beta and say so in-menu. |
@@ -50,7 +50,7 @@ Cordz will never ship fake Nitro, ad blocking, premium spoofing or paywall remov
 
 ### Installation
 
-Cordz is in beta: the current version is **1.0.0-beta.10**. There is no public download yet; builds are made from this repository.
+Cordz is in beta: the current version is **1.0.0-beta.11**. There is no public download yet; builds are made from this repository.
 
 | Platform | Package |
 | --- | --- |
@@ -61,7 +61,7 @@ To build the sideload IPA:
 
 1. CircleCI > Cordz > **Trigger Pipeline** on branch `main` — a fresh trigger, not Rerun.
 2. Add parameter `ipa_url` = direct link to your decrypted Discord IPA. Optional `bundle_id` bakes in your certificate's App ID.
-3. Download `cordz-1.0.0-beta.10.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
+3. Download `cordz-1.0.0-beta.11.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
 4. Open Discord: What's New should show on first load, and a shake opens Cordz. Screenshot the menu and Cordz > Diagnostics and send both back.
 
 No `ipa_url` means checks only: static checks on Linux, no Mac credits spent.

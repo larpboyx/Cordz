@@ -3,7 +3,7 @@
 id = "show-badges-in-chat"
 name = "ShowBadgesInChat"
 description = "Partial: real profile badges as text tags next to names in chat. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "rosette"

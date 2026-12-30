@@ -1018,9 +1018,20 @@ static void CDPresenceTick(void) {
 
 // ------------------------------------------------------------------- install
 
-void CDModsInstall(void) {
+void CDModsRegisterCommandsEarly(void) {
+  static BOOL registered;
+  if (registered) return;
+  registered = YES;
   CDEnsureStores();
   CDRegisterCordzCommands();
+}
+
+void CDModsInstall(void) {
+  static BOOL installed;
+  if (installed) return;
+  installed = YES;
+  CDEnsureStores();
+  CDModsRegisterCommandsEarly();
   [[NSNotificationCenter defaultCenter]
       addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                    queue:NSOperationQueue.mainQueue

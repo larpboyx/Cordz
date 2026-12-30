@@ -3,7 +3,7 @@
 id = "mutual-group-dms"
 name = "MutualGroupDMs"
 description = "Your group DMs list. Gear opens it."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "implemented"
 icon = "person.3.fill"

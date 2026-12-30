@@ -3,7 +3,7 @@
 id = "better-search"
 name = "BetterSearch"
 description = "Send /search with from:, has:, in: operators. Results open in a sheet."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "implemented"
 icon = "magnifyingglass"

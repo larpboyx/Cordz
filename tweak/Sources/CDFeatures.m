@@ -20,6 +20,7 @@ NSString *CDModsRewriteGatewayReceive(NSString *text);
 // Nil return = suppress this gateway send entirely.
 NSString *_Nullable CDModsRewriteGatewaySend(NSString *text);
 BOOL CDModsNeedsGatewayData(void);
+void CDModsRegisterCommandsEarly(void);
 BOOL CDModsWantsResponseRewrite(NSURLRequest *request);
 void CDModsUIComposerChanged(NSString *text);
 NS_ASSUME_NONNULL_END
@@ -202,11 +203,15 @@ void CDFeaturesArmSafeMode(void) {
   CDSafeMode = previousDied || [defaults boolForKey:@"cordz.safeMode.force"];
   [defaults setBool:YES forKey:@"cordz.launch.inProgress"];
   [defaults synchronize];
-  // A launch that survives 20 seconds is a clean launch.
+  // Fallback only: CDFeaturesInstall clears the marker as soon as
+  // hooks are in. The old 20-second-only clear meant force-closing
+  // Discord quickly (or installing over it) tripped safe mode on
+  // the next launch and silently paused every plugin.
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC),
                  dispatch_get_main_queue(), ^{
     [NSUserDefaults.standardUserDefaults
         setBool:NO forKey:@"cordz.launch.inProgress"];
+    [NSUserDefaults.standardUserDefaults synchronize];
   });
   CDLog(CDSafeMode ? @"safe mode armed: hooks paused this launch"
                    : @"safe mode armed: previous launch clean");
@@ -1631,6 +1636,13 @@ void CDFeaturesInstallNetworkEarly(void) {
                         @selector(cd_receiveMessageWithCompletionHandler:))
           && allOK;
     }
+    // Commands must exist before Discord can send one; registering
+    // them 4s after activation (stage 1) lost early sends.
+    @try { CDModsRegisterCommandsEarly(); }
+    @catch (NSException *e) {
+      CDLog([NSString stringWithFormat:@"command register failed: %@",
+             e.reason]);
+    }
     CDHookState[@"network"] = @(allOK);
     CDHookState[@"networkEarly"] = @YES;
     CDHookState[@"protocol"] = @(CDNetworkProtocolRegistered);
@@ -1725,6 +1737,8 @@ static NSString *CDThemeAppliedName;
 static BOOL CDThemeAppliedActive;
 static NSUInteger CDThemeGeneration;
 static __weak UIView *CDSettingsSectionView;
+static CGFloat CDSettingsSectionHeight(void);
+static void CDLayoutSettingsSection(UIView *section, CGFloat width);
 
 // Cordz builds its own views off-hierarchy, where the ancestor check
 // cannot see the cordz.menu root yet. Builders bracket construction
@@ -1758,6 +1772,23 @@ static void CDThemeRefreshState(void) {
 static void CDRepaintSettingsSection(void) {
   UIView *section = CDSettingsSectionView;
   if (!section) return;
+  // Beta 11: repaint must never leave a collapsed section behind.
+  // Phoenix resizing/reparenting the container used to shrink the
+  // section through its FlexibleWidth autoresizing mask (icons only,
+  // labels gone, overlapping Account Settings). The section now has
+  // no autoresizing mask; its frame is repaired explicitly here, on
+  // every scan/enforce, and from its own layoutSubviews.
+  if (section.window && section.window.bounds.size.width >= 200) {
+    CGFloat wantWidth = section.window.bounds.size.width - 32;
+    CGFloat wantHeight = CDSettingsSectionHeight();
+    if (fabs(section.frame.size.width - wantWidth) > 0.5 ||
+        fabs(section.frame.size.height - wantHeight) > 0.5) {
+      CGRect frame = section.frame;
+      frame.size = CGSizeMake(wantWidth, wantHeight);
+      section.frame = frame;
+    }
+    CDLayoutSettingsSection(section, wantWidth);
+  }
   CDThemeRefreshState();
   NSDictionary *pal = CDThemeActive ? CDThemePalette : nil;
   UIColor *card = pal ? pal[@"card"] : [CDSettings colorFromHex:@"#2c2c32"];
@@ -2710,8 +2741,28 @@ static void CDScheduleEventScans(void) {
   // the section is not inserted yet or Settings looks visible (last
   // scan detected it, or our section is in this window). No theme
   // walk, no mod scans from here; those are appear/active/menu-close.
+  if (self.tag == 0xC04D3) {
+    // Our section: if Phoenix collapsed it, repair size + inner
+    // layout right away and schedule a scan to re-enforce the shift.
+    static BOOL repairingSection;
+    if (!repairingSection && self.window &&
+        self.window.bounds.size.width >= 200 &&
+        (fabs(self.bounds.size.width -
+              (self.window.bounds.size.width - 32)) > 0.5 ||
+         fabs(self.bounds.size.height - CDSettingsSectionHeight()) > 0.5)) {
+      repairingSection = YES;
+      CGRect frame = self.frame;
+      frame.size = CGSizeMake(self.window.bounds.size.width - 32,
+                              CDSettingsSectionHeight());
+      self.frame = frame;
+      CDLayoutSettingsSection(self, frame.size.width);
+      repairingSection = NO;
+      CDScheduleSettingsScan();
+    }
+    return;
+  }
   if (CDMenuOpen || !self.window) return;
-  if (self.tag == 0xC04D3 || self.tag == 0xC04D2) return;
+  if (self.tag == 0xC04D2) return;
   CGSize size = self.bounds.size;
   CGSize windowSize = self.window.bounds.size;
   if (size.width < windowSize.width * 0.8 || size.height < 200) return;
@@ -2786,6 +2837,44 @@ static void CDCollectAccessibilityTexts(id element, NSInteger depth,
   }
 }
 
+static CGFloat CDSettingsSectionHeight(void) {
+  return 36 + 56 * 5 + 16; // header + 5 rows + bottom gap
+}
+
+// Explicit inner layout at a given width. No autoresizing masks
+// anywhere in the section: Phoenix containers resize/reparent during
+// sheet presentation and relayout, and FlexibleWidth turned that
+// into a collapsed ~60pt section (beta.10 screenshot). Frames are
+// set here and repaired by scan/enforce/repaint/layout.
+static void CDLayoutSettingsSection(UIView *section, CGFloat width) {
+  if (!section || width < 200) return;
+  CGFloat rowHeight = 56;
+  CGFloat headerHeight = 36;
+  if (section.subviews.count < 2) return;
+  UIView *header = section.subviews[0];
+  UIView *card = section.subviews[1];
+  header.frame = CGRectMake(2, 0, width - 2, headerHeight);
+  card.frame = CGRectMake(0, headerHeight, width, rowHeight * 5);
+  NSInteger index = 0;
+  for (UIView *button in card.subviews) {
+    button.frame = CGRectMake(0, index * rowHeight, width, rowHeight);
+    for (UIView *part in button.subviews) {
+      if ([part isKindOfClass:UILabel.class]) {
+        part.frame = CGRectMake(54, 0, width - 54 - 36, rowHeight);
+      } else if ([part isKindOfClass:UIImageView.class]) {
+        BOOL chevron = part.frame.size.width <= 16 &&
+            part.frame.origin.x > 44;
+        part.frame = chevron
+            ? CGRectMake(width - 30, (rowHeight - 16) / 2, 16, 16)
+            : CGRectMake(16, (rowHeight - 24) / 2, 24, 24);
+      } else {
+        part.frame = CGRectMake(54, rowHeight - 0.5, width - 54 - 16, 0.5);
+      }
+    }
+    index++;
+  }
+}
+
 static UIView *CDBuildSettingsSectionInner(CGFloat width) {
   // Match Discord's own Settings rows (Get Nitro / Account): dark grey
   // card, plain white SF icons with no tiles, same row height, font,
@@ -2799,20 +2888,18 @@ static UIView *CDBuildSettingsSectionInner(CGFloat width) {
     @[ @"marketplace", @"storefront", @"marketplace" ],
     @[ @"updates", @"arrow.down.circle", @"updates" ],
   ];
-  CGFloat height = headerHeight + rowHeight * rows.count + 16;
+  CGFloat height = CDSettingsSectionHeight();
   UIView *section = [[UIView alloc]
       initWithFrame:CGRectMake(0, 0, width, height)];
   section.tag = 0xC04D3;
   section.accessibilityIdentifier = @"cordz.settingsSection";
   section.backgroundColor = UIColor.clearColor;
-  section.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
   UILabel *header = [[UILabel alloc]
       initWithFrame:CGRectMake(2, 0, width - 2, headerHeight)];
   header.text = @"cordz";
   header.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
   header.textColor = [CDSettings colorFromHex:@"#f2f3f5"];
-  header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
   [section addSubview:header];
 
   UIView *card = [[UIView alloc]
@@ -2821,14 +2908,12 @@ static UIView *CDBuildSettingsSectionInner(CGFloat width) {
   card.backgroundColor = [CDSettings colorFromHex:@"#2c2c32"];
   card.layer.cornerRadius = 20;
   card.clipsToBounds = YES;
-  card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
   [section addSubview:card];
 
   NSInteger index = 0;
   for (NSArray *row in rows) {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
     button.frame = CGRectMake(0, index * rowHeight, width, rowHeight);
-    button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     button.accessibilityIdentifier = row[2];
     button.accessibilityLabel = row[0];
     [button addTarget:[CDSettings class]
@@ -2846,7 +2931,6 @@ static UIView *CDBuildSettingsSectionInner(CGFloat width) {
     title.text = row[0];
     title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
     title.textColor = [CDSettings colorFromHex:@"#f3f3f3"];
-    title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     title.userInteractionEnabled = NO;
     [button addSubview:title];
     UIImageView *chevron = [[UIImageView alloc]
@@ -2854,20 +2938,19 @@ static UIView *CDBuildSettingsSectionInner(CGFloat width) {
     chevron.tintColor = [CDSettings colorFromHex:@"#949ba4"];
     chevron.contentMode = UIViewContentModeScaleAspectFit;
     chevron.frame = CGRectMake(width - 30, (rowHeight - 16) / 2, 16, 16);
-    chevron.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     chevron.userInteractionEnabled = NO;
     [button addSubview:chevron];
     if (index < (NSInteger)rows.count - 1) {
       UIView *separator = [[UIView alloc]
           initWithFrame:CGRectMake(54, rowHeight - 0.5, width - 54 - 16, 0.5)];
       separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
-      separator.autoresizingMask = UIViewAutoresizingFlexibleWidth;
       separator.userInteractionEnabled = NO;
       [button addSubview:separator];
     }
     [card addSubview:button];
     index++;
   }
+  CDLayoutSettingsSection(section, width);
   return section;
 }
 
@@ -2944,12 +3027,56 @@ static void CDShiftResetAssociations(void) {
   [CDShiftedViews removeAllObjects];
 }
 
+static BOOL CDShiftAdoptedAlreadyShifted;
+
 static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
-  if (!parent || parent != CDShiftParent || CDShiftAmount <= 0) return;
-  // Phoenix relayout must not move/resize our section either.
-  if (section && CDShiftSectionFrameValid &&
-      !CGRectEqualToRect(section.frame, CDShiftSectionFrame))
+  if (!parent || !section) return;
+  if (parent != CDShiftParent) {
+    // Section is in this parent but our bookkeeping points elsewhere
+    // (Phoenix reparented it, or Settings was rebuilt around it).
+    // The old code returned here, leaving the section collapsed and
+    // the rows below unshifted. Adopt this parent instead: insertY
+    // is where the section sits, amount is its fixed height, and
+    // whether rows below are already shifted is detected from the
+    // band right under the section (a row sitting in
+    // [insertY, insertY+amount) means the shift never landed).
+    CDShiftParent = parent;
+    CDShiftInsertY = section.frame.origin.y;
+    CDShiftAmount = CDSettingsSectionHeight();
+    CDShiftOrigContentHeight = 0;
+    CDShiftOrigParentHeight = 0;
+    CDShiftSectionFrameValid = NO;
+    CDShiftAdoptedAlreadyShifted = YES;
+    for (UIView *sub in parent.subviews) {
+      if (sub == section || CDShiftOrigY(sub)) continue;
+      if (sub.frame.origin.y >= CDShiftInsertY - 1 &&
+          sub.frame.origin.y < CDShiftInsertY + CDShiftAmount - 1)
+        CDShiftAdoptedAlreadyShifted = NO;
+    }
+  }
+  if (CDShiftAmount <= 0) CDShiftAmount = CDSettingsSectionHeight();
+  // Repair the section frame itself: full card width against the
+  // window, fixed height, at the recorded insert Y. Phoenix
+  // relayout/resize/reparent must not move or collapse it.
+  if (section.window && section.window.bounds.size.width >= 200) {
+    CGFloat wantWidth = section.window.bounds.size.width - 32;
+    CGPoint parentOrigin =
+        [parent convertPoint:CGPointZero toView:section.window];
+    CGFloat wantX = section.frame.origin.x;
+    if (parentOrigin.x > -50 &&
+        parentOrigin.x < section.window.bounds.size.width)
+      wantX = 16 - parentOrigin.x;
+    CGRect want = CGRectMake(wantX, CDShiftInsertY, wantWidth,
+                             CDSettingsSectionHeight());
+    if (!CGRectEqualToRect(section.frame, want)) section.frame = want;
+    CDLayoutSettingsSection(section, wantWidth);
+    CDShiftSectionFrame = want;
+    CDShiftSectionFrameValid = YES;
+  } else if (CDShiftSectionFrameValid &&
+             !CGRectEqualToRect(section.frame, CDShiftSectionFrame)) {
     section.frame = CDShiftSectionFrame;
+    CDLayoutSettingsSection(section, CDShiftSectionFrame.size.width);
+  }
   for (UIView *sub in parent.subviews) {
     if (sub == section) continue;
     NSNumber *orig = CDShiftOrigY(sub);
@@ -2957,7 +3084,13 @@ static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
       // New row Phoenix added after insertion, in original coordinates:
       // record and shift it once. Rows above the section stay untouched.
       if (sub.frame.origin.y < CDShiftInsertY - 1) continue;
-      CDShiftRecordOrigY(sub, sub.frame.origin.y);
+      // Adopted parent whose rows were already shifted: original is
+      // one section-height up, recording current Y would double-shift.
+      CGFloat origY = sub.frame.origin.y;
+      if (CDShiftAdoptedAlreadyShifted &&
+          origY >= CDShiftInsertY + CDShiftAmount - 1)
+        origY -= CDShiftAmount;
+      CDShiftRecordOrigY(sub, origY);
       orig = CDShiftOrigY(sub);
     }
     CGFloat wantY = orig.doubleValue + CDShiftAmount;
@@ -2967,6 +3100,7 @@ static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
       sub.frame = frame;
     }
   }
+  CDShiftAdoptedAlreadyShifted = NO;
   UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
       ? (UIScrollView *)parent : CDScrollAncestor(parent);
   if (scroll && CDShiftOrigContentHeight > 0) {
@@ -3006,6 +3140,9 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   // inset) parent, so the card lines up with Discord's own cards.
   CGPoint parentOrigin = [parent convertPoint:CGPointZero toView:window];
   CGFloat width = window.bounds.size.width - 32;
+  // Never insert at a stale/zero width (mid-presentation or rotation):
+  // the next scan inserts at the real width instead of a collapsed one.
+  if (width < 200 || parent.bounds.size.height <= 0) return NO;
   CGFloat sectionX = 16 - parentOrigin.x;
   UIView *section = CDBuildSettingsSection(width);
   CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:parent];
@@ -3025,8 +3162,10 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   if (parent != CDShiftParent) CDShiftResetAssociations();
   NSNumber *childOrigY = CDShiftOrigY(child);
   if (sameParentShifted && childOrigY) insertY = childOrigY.doubleValue;
+  if (insertY < 0) insertY = 0;
   section.frame = CGRectMake(sectionX, insertY, width,
-                             section.frame.size.height);
+                             CDSettingsSectionHeight());
+  CDLayoutSettingsSection(section, width);
   UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
       ? (UIScrollView *)parent : CDScrollAncestor(parent);
   CGFloat origContentHeight = scroll ? scroll.contentSize.height : 0;
@@ -3265,7 +3404,8 @@ static void CDSettingsEntryScan(void) {
           y = CGRectGetMaxY(searchFrame) + 12;
       }
       section.frame = CGRectMake(16, y, window.bounds.size.width - 32,
-                                 section.frame.size.height);
+                                 CDSettingsSectionHeight());
+      CDLayoutSettingsSection(section, window.bounds.size.width - 32);
       [window bringSubviewToFront:section];
       CDShowSettingsPill(window);
       if (!CDPillShownState)
@@ -3584,6 +3724,11 @@ void CDFeaturesInstall(void) {
     BOOL themeHooks = CDInstallThemeHooks();
     CDHookState[@"theme"] = @(themeHooks);
     CDModsInstall();
+    // Hooks installed without crashing: this launch is clean, so a
+    // quick force-close must not arm safe mode next time.
+    [NSUserDefaults.standardUserDefaults
+        setBool:NO forKey:@"cordz.launch.inProgress"];
+    [NSUserDefaults.standardUserDefaults synchronize];
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
            net, shake, CDSafeMode]);
   } @catch (NSException *e) {

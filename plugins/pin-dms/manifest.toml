@@ -3,7 +3,7 @@
 id = "pin-dms"
 name = "PinDMs"
 description = "Pinned DM bar. Tap it to open a pinned DM. /pindm username pins."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "pin"

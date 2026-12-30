@@ -3,7 +3,7 @@
 id = "no-pending-count"
 name = "NoPendingCount"
 description = "Partial: clears friend/message request badges on the tab bar."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "partial"
 icon = "bell.slash.fill"

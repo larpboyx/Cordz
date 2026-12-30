@@ -3,7 +3,7 @@
 id = "volume-booster"
 name = "VolumeBooster"
 description = "Coming: iOS caps app volume at the system maximum, so Cordz cannot boost past it."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "coming"
 icon = "speaker.wave.3"

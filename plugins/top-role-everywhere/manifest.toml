@@ -3,7 +3,7 @@
 id = "top-role-everywhere"
 name = "TopRoleEverywhere"
 description = "Partial: [TopRole] tag next to names in chat. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "tag"

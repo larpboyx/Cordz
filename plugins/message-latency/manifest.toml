@@ -3,7 +3,7 @@
 id = "message-latency"
 name = "MessageLatency"
 description = "Toast when a message takes over a second to send."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "gauge.with.dots.needle.33percent"

@@ -3,7 +3,7 @@
 id = "jump-to-top"
 name = "JumpToTop"
 description = "Partial: Top pill scrolls the channel to the first message."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "partial"
 icon = "arrow.up.to.line"

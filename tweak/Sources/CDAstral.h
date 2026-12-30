@@ -18,6 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSArray<NSString *> *authors;
 @property (nonatomic, copy) NSString *directory; // on-device plugin folder
 @property (nonatomic) BOOL enabled;
+@property (nonatomic, copy, nullable) NSString *lastError;
 - (NSDictionary *)dictionaryRepresentation;
 + (nullable instancetype)pluginFromDictionary:(NSDictionary *)dict;
 @end

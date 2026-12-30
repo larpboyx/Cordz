@@ -3,7 +3,7 @@
 id = "spotify-share-commands"
 name = "SpotifyShareCommands"
 description = "Partial: send /track, /album or /artist to share system Now Playing."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 2
 status = "partial"
 icon = "music.note.list"

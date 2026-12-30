@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.10";
+NSString *const CDVersion = @"1.0.0-beta.11";
 
 @implementation CDSettings
 
@@ -13,6 +13,14 @@ NSString *const CDVersion = @"1.0.0-beta.10";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.11" : @[
+      @{@"icon" : @"gearshape.fill",
+        @"title" : @"Settings section fixed",
+        @"description" : @"The cordz section in Discord Settings could collapse into just icons over Account Settings. It now stays a full card with all five rows, and everything below it sits where it should."},
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"Plugins actually run",
+        @"description" : @"Closing Discord quickly could trip safe mode and pause every plugin next launch. That is fixed, commands register at launch, and turning on a data plugin now tells you to relaunch once."},
+    ],
     @"1.0.0-beta.10" : @[
       @{@"icon" : @"puzzlepiece.extension.fill",
         @"title" : @"Way more plugins work",
@@ -139,12 +147,16 @@ NSString *const CDVersion = @"1.0.0-beta.10";
 }
 - (void)setString:(NSString *)value forKey:(NSString *)key {
   [[self defaults] setObject:value ?: @"" forKey:key];
+  [[self defaults] synchronize];
 }
 - (BOOL)boolForKey:(NSString *)key {
   return [[self defaults] boolForKey:key];
 }
 - (void)setBool:(BOOL)value forKey:(NSString *)key {
   [[self defaults] setBool:value forKey:key];
+  // Toggles must survive a force-close / install-over right after
+  // flipping them; defaults otherwise flush on their own schedule.
+  [[self defaults] synchronize];
 }
 
 // Theme rows: name, accent, background, card, credit. BetterDiscord

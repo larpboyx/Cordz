@@ -3,7 +3,7 @@
 id = "role-color-everywhere"
 name = "RoleColorEverywhere"
 description = "Partial: top role colour on names in chat messages."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "partial"
 icon = "paintbrush"

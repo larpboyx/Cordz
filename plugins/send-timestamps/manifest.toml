@@ -3,7 +3,7 @@
 id = "send-timestamps"
 name = "SendTimestamps"
 description = "Type {time} or {date} and Cordz swaps in a Discord timestamp."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "clock"

@@ -3,7 +3,7 @@
 id = "favorite-emoji-first"
 name = "FavoriteEmojiFirst"
 description = "Your favourite emoji bar above the composer. Tap one to insert it."
-version = "1.0.0-beta.10"
+version = "1.0.0-beta.11"
 tier = 1
 status = "implemented"
 icon = "star.circle"
