@@ -34,7 +34,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)deletePlugin:(CDAstralPlugin *)plugin;
 - (void)startEnabledPlugins;
 - (NSString *)diagnostics;
-+ (BOOL)isBlockedPluginID:(NSString *)pluginID name:(NSString *)name;
 + (NSString *)runtimeDescription;
 @end
 

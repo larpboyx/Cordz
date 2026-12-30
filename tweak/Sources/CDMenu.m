@@ -98,7 +98,6 @@ static UIColor *CDPressedColor(void) {
 @implementation CDTextEditorViewController {
   UITextView *_textView;
 }
-- (NSString *)pageName { return self.page; }
 
 - (void)viewDidLoad {
   [super viewDidLoad];
@@ -210,6 +209,8 @@ static UIColor *CDPressedColor(void) {
   }
   return self;
 }
+
+- (NSString *)pageName { return self.page; }
 
 - (void)viewDidLoad {
   [super viewDidLoad];
@@ -1045,16 +1046,29 @@ static UIColor *CDPressedColor(void) {
       @"compatibility is a clean-room shim on Pluto (MIT).",
       [CDSettings versionLabel]]];
   UIButton *reset = [UIButton buttonWithType:UIButtonTypeCustom];
-  reset.backgroundColor = CDCardColor();
-  reset.layer.cornerRadius = 20;
+  // UIButtonConfiguration (iOS 15+, the deployment target) instead of the
+  // deprecated contentEdgeInsets. Same look: card background, radius 20,
+  // left-aligned red 16pt title, 16pt side insets.
+  UIButtonConfiguration *resetConfig =
+      [UIButtonConfiguration plainButtonConfiguration];
+  resetConfig.title = @"Reset Cordz settings";
+  resetConfig.baseForegroundColor = CDGrey(@"#fa777c");
+  resetConfig.background.backgroundColor = CDCardColor();
+  resetConfig.background.cornerRadius = 20;
+  resetConfig.contentInsets = NSDirectionalEdgeInsetsMake(0, 16, 0, 16);
+  resetConfig.titleAlignment = UIButtonConfigurationTitleAlignmentLeading;
+  resetConfig.titleTextAttributesTransformer =
+      ^NSDictionary<NSAttributedStringKey, id> *(
+          NSDictionary<NSAttributedStringKey, id> *attrs) {
+        NSMutableDictionary *out = [attrs mutableCopy];
+        out[NSFontAttributeName] =
+            [UIFont systemFontOfSize:16 weight:UIFontWeightRegular];
+        return out;
+      };
+  reset.configuration = resetConfig;
   reset.contentHorizontalAlignment =
       UIControlContentHorizontalAlignmentLeft;
-  reset.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
   [reset.heightAnchor constraintEqualToConstant:56].active = YES;
-  [reset setTitle:@"Reset Cordz settings" forState:UIControlStateNormal];
-  [reset setTitleColor:CDGrey(@"#fa777c") forState:UIControlStateNormal];
-  reset.titleLabel.font = [UIFont systemFontOfSize:16
-                                            weight:UIFontWeightRegular];
   [reset addTarget:self action:@selector(resetSettings)
       forControlEvents:UIControlEventTouchUpInside];
   [self.stack addArrangedSubview:reset];
@@ -1252,8 +1266,7 @@ static UIColor *CDPressedColor(void) {
       ? [plugin.authors componentsJoinedByString:@", "]
       : @"unknown author";
   NSString *sub = [NSString stringWithFormat:
-      @"%@
-by %@ · v%@ · Permissions: %@",
+      @"%@\nby %@ · v%@ · Permissions: %@",
       plugin.pluginDescription ?: @"", authors, plugin.version,
       plugin.permissions.count
           ? [plugin.permissions componentsJoinedByString:@", "]
