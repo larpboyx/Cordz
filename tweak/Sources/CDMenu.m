@@ -458,8 +458,9 @@
                size:12 weight:UIFontWeightBold alpha:0.5]];
     for (NSDictionary *mod in mods) {
       if (query.length &&
-          ![mod[@"name"].lowercaseString containsString:query] &&
-          ![mod[@"description"].lowercaseString containsString:query])
+          ![((NSString *)mod[@"name"]).lowercaseString containsString:query] &&
+          ![((NSString *)mod[@"description"]).lowercaseString
+              containsString:query])
         continue;
       [self.stack addArrangedSubview:[self pluginCard:mod]];
     }

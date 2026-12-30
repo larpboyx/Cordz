@@ -12,7 +12,12 @@ NS_ASSUME_NONNULL_BEGIN
 // (cordz.whatsNew.seen). Safe to call on every launch.
 + (void)presentWhatsNewIfNeededFrom:(UIViewController *)presenter;
 + (void)presentWhatsNewFrom:(UIViewController *)presenter;
-// Close the menu window. Implemented in Tweak.x (owns the window).
+@end
+
+// Close the menu window. Implemented in Tweak.x (owns the window), so it
+// is declared as a category: CDMenu.m's main @implementation does not (and
+// must not) provide it.
+@interface CDMenuViewController (CDClose)
 - (void)cdCloseMenu;
 @end
 

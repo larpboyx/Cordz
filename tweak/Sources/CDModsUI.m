@@ -358,7 +358,7 @@ static void CDScanLabels(NSArray<UILabel *> *labels, UIWindow *window) {
       for (NSString *line in [rules componentsSeparatedByString:@"\n"]) {
         NSArray *parts = [line componentsSeparatedByString:@"="];
         if (parts.count == 2 &&
-            [parts[0].lowercaseString isEqualToString:lower]) {
+            [((NSString *)parts[0]).lowercaseString isEqualToString:lower]) {
           label.text = parts[1];
           CDModBump(@"edit-users");
         }

@@ -688,8 +688,10 @@ NSString *CDModsTransformOutgoing(NSString *content, NSString *channelID) {
   // the command message itself is replaced by a zero-width space so Discord
   // still accepts the send; plugins reply via their own API calls/toasts.
   if ([result hasPrefix:@"/"]) {
-    NSString *name = [[result substringFromIndex:1]
-        componentsSeparatedByString:@" "][0].lowercaseString;
+    NSString *name =
+        ((NSString *)[[result substringFromIndex:1]
+            componentsSeparatedByString:@" "][0])
+            .lowercaseString;
     NSDictionary *command = CDCommands[name];
     if (command) {
       NSString *args = result.length > name.length + 1
