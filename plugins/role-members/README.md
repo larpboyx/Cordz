@@ -4,7 +4,7 @@ Coming: see the members of each role. Needs full member lists large servers do n
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `person.2.fill`
 - Permissions used: `ui.patch`
 

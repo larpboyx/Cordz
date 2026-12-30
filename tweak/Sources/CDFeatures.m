@@ -438,6 +438,27 @@ static NSString *CDTransformOutgoing(NSString *content) {
       [CDSettings.shared bumpCounter:@"write-uppercase.fired"];
     result = next;
   }
+  if (CDOn(@"uncompressed-images") &&
+      [result containsString:@"media.discordapp.net"]) {
+    result = [result stringByReplacingOccurrencesOfString:
+        @"media.discordapp.net" withString:@"cdn.discordapp.com"];
+    [CDSettings.shared bumpCounter:@"uncompressed-images.fired"];
+  }
+  if (CDOn(@"google-search-replace") &&
+      [result containsString:@"google.com/search?"]) {
+    // Keep the query, swap the engine: .../search?q=x -> duckduckgo ?q=x
+    NSRegularExpression *regex = [NSRegularExpression
+        regularExpressionWithPattern:
+            @"https?://(?:www\\.)?google\\.com/search\\?([^\\s]*?\\bq=[^\\s&]+)[^\\s]*"
+        options:0 error:nil];
+    NSString *next = [regex stringByReplacingMatchesInString:result options:0
+        range:NSMakeRange(0, result.length)
+        withTemplate:@"https://duckduckgo.com/?$1"];
+    if (![next isEqualToString:result]) {
+      result = next;
+      [CDSettings.shared bumpCounter:@"google-search-replace.fired"];
+    }
+  }
   result = CDModsTransformOutgoing(result, nil);
   return result;
 }
@@ -711,6 +732,24 @@ static UIWindow *CDKeyWindow(void) {
   return nil;
 }
 
+static NSDictionary<NSString *, NSString *> *CDParseRenameRules(
+    NSString *rules) {
+  // EditChannels/EditRoles gear: one old=new per line, exact label match.
+  NSMutableDictionary *result = [NSMutableDictionary dictionary];
+  for (NSString *line in [rules componentsSeparatedByString:@"\n"]) {
+    NSRange eq = [line rangeOfString:@"="];
+    if (eq.location == NSNotFound || !eq.location) continue;
+    NSString *old = [[line substringToIndex:eq.location]
+        stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceCharacterSet];
+    NSString *newName = [[line substringFromIndex:eq.location + 1]
+        stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceCharacterSet];
+    if (old.length && newName.length) result[old] = newName;
+  }
+  return result;
+}
+
 static void CDScanApply(void) {
   if (CDSafeMode || CDMenuOpen) return;
   UIWindow *window = CDKeyWindow();
@@ -721,14 +760,26 @@ static void CDScanApply(void) {
   BOOL quotes = CDOn(@"loading-quotes");
   BOOL hideDisabled = CDOn(@"hide-disabled-emojis");
   BOOL chatNames = CDOn(@"better-chat-names");
+  BOOL hideChatIcons = CDOn(@"hide-chat-icons");
+  BOOL nsfwTag = CDOn(@"better-nsfw-tag");
+  BOOL editChannels = CDOn(@"edit-channels");
+  BOOL editRoles = CDOn(@"edit-roles");
+  BOOL hideEmbedLink = CDOn(@"hide-embed-link");
   if (!theme && !noPending && !noTyping && !quotes && !hideDisabled &&
-      !chatNames)
+      !chatNames && !hideChatIcons && !nsfwTag && !editChannels &&
+      !editRoles && !hideEmbedLink)
     return;
   @try {
     if (theme) window.tintColor = CDSettings.shared.accentColor;
     NSArray<NSString *> *quoteLines =
         [[CDSettings.shared stringForKey:@"cordz.mod.loading-quotes.rules"]
             componentsSeparatedByString:@"\n"];
+    NSDictionary *channelRenames = editChannels
+        ? CDParseRenameRules([CDSettings.shared
+              stringForKey:@"cordz.mod.edit-channels.rules"]) : @{};
+    NSDictionary *roleRenames = editRoles
+        ? CDParseRenameRules([CDSettings.shared
+              stringForKey:@"cordz.mod.edit-roles.rules"]) : @{};
     CDWalkViews(window, 0, ^(UIView *view) {
       if (noPending && [view isKindOfClass:UITabBar.class]) {
         for (UITabBarItem *item in ((UITabBar *)view).items)
@@ -747,6 +798,17 @@ static void CDScanApply(void) {
         view.hidden = YES;
         view.tag = 0xC04DE;
         [CDSettings.shared bumpCounter:@"hide-disabled-emojis.fired"];
+      }
+      if (hideChatIcons && [view isKindOfClass:UIButton.class] &&
+          !view.hidden) {
+        NSString *a11y = view.accessibilityLabel.lowercaseString ?: @"";
+        if ([a11y containsString:@"gift"] || [a11y containsString:@"gif"] ||
+            [a11y containsString:@"sticker"] ||
+            [a11y containsString:@"apps"]) {
+          view.hidden = YES;
+          view.tag = 0xC04DF;
+          [CDSettings.shared bumpCounter:@"hide-chat-icons.fired"];
+        }
       }
       if ([view isKindOfClass:UILabel.class]) {
         UILabel *label = (UILabel *)view;
@@ -775,6 +837,28 @@ static void CDScanApply(void) {
             label.text = pretty;
             [CDSettings.shared bumpCounter:@"better-chat-names.fired"];
           }
+        }
+        if (nsfwTag && text.length < 60 &&
+            [text.lowercaseString containsString:@"nsfw"] &&
+            ![text hasPrefix:@"[NSFW]"]) {
+          label.text = [@"[NSFW] " stringByAppendingString:text];
+          [CDSettings.shared bumpCounter:@"better-nsfw-tag.fired"];
+          text = label.text;
+        }
+        NSString *renamed = channelRenames[text] ?: roleRenames[text];
+        if (renamed.length && ![renamed isEqualToString:text]) {
+          label.text = renamed;
+          [CDSettings.shared bumpCounter:channelRenames[text]
+              ? @"edit-channels.fired" : @"edit-roles.fired"];
+          text = renamed;
+        }
+        if (hideEmbedLink && !label.hidden &&
+            ([text hasPrefix:@"https://"] || [text hasPrefix:@"http://"]) &&
+            ![text containsString:@" "] && label.font.pointSize <= 13) {
+          // Bare small link label under an embed, not message text.
+          label.hidden = YES;
+          label.tag = 0xC04E0;
+          [CDSettings.shared bumpCounter:@"hide-embed-link.fired"];
         }
         if (quotes && quoteLines.count &&
             ([text containsString:@"Did you know"] ||

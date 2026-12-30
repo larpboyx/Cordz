@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0-beta.5",
-  "count": 98,
-  "built_in_count": 95,
+  "version": "1.0.0-beta.6",
+  "count": 112,
+  "built_in_count": 109,
   "astral_count": 3,
   "plugins": [
     {
@@ -1156,6 +1156,174 @@
       "source": "cordz",
       "description": "Coming: hide servers from your server list. BetterDiscord idea by DevilBro.",
       "icon": "eye.slash.fill",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "uncompressed-images",
+      "name": "UncompressedImages",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Media links you send use the CDN host, so previews stay sharp. BetterDiscord idea by Knew.",
+      "icon": "photo",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "google-search-replace",
+      "name": "GoogleSearchReplace",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Google search links you send become DuckDuckGo searches. BetterDiscord idea by DevilBro.",
+      "icon": "magnifyingglass",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "hide-chat-icons",
+      "name": "HideChatIcons",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Hides gift, GIF, sticker and app buttons in the chat bar. BetterDiscord idea by Farcrada.",
+      "icon": "eye.slash.circle",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "better-nsfw-tag",
+      "name": "BetterNsfwTag",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro.",
+      "icon": "exclamationmark.triangle",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "edit-channels",
+      "name": "EditChannels",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Rename channels locally with your own rules. BetterDiscord idea by DevilBro.",
+      "icon": "pencil",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "edit-roles",
+      "name": "EditRoles",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Rename roles locally with your own rules. BetterDiscord idea by DevilBro.",
+      "icon": "person.badge.key",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "hide-embed-link",
+      "name": "HideEmbedLink",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Hides bare link labels under embeds. BetterDiscord idea by Dastan.",
+      "icon": "link.badge.minus",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "game-activity-toggle",
+      "name": "GameActivityToggle",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: quick toggle for game activity status. Needs a presence setting hook. BetterDiscord idea by DevilBro.",
+      "icon": "gamecontroller",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "read-all-notifications-button",
+      "name": "ReadAllNotificationsButton",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: mark everything read in one tap. Needs Discord acknowledgement state. BetterDiscord idea by DevilBro.",
+      "icon": "checkmark.circle",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "online-friend-count",
+      "name": "OnlineFriendCount",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: online friend counter in the server list. Needs a reliable online count source. BetterDiscord idea by Zerthox.",
+      "icon": "person.2",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "server-counter",
+      "name": "ServerCounter",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: count of servers in your server list. Needs a reliable list count. BetterDiscord idea by DevilBro.",
+      "icon": "server.rack",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "channel-tabs",
+      "name": "ChannelTabs",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: browser-style channel tabs. Desktop navigation feature with no phone equivalent yet. BetterDiscord idea by samfundev.",
+      "icon": "rectangle.split.3x1",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "favorite-media",
+      "name": "FavoriteMedia",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: favourite GIFs and media into a picker. Needs local storage plus picker UI. BetterDiscord idea by Dastan.",
+      "icon": "heart",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "top-role-everywhere",
+      "name": "TopRoleEverywhere",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: highest role tag next to names. Needs per-user top role data. BetterDiscord idea by DevilBro.",
+      "icon": "tag",
       "permissions": [
         "ui.patch"
       ]

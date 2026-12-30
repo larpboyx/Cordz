@@ -4,7 +4,7 @@ Coming: mention button on messages. Needs the author ID, which labels do not car
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `at`
 - Permissions used: `ui.patch`
 

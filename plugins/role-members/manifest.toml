@@ -3,7 +3,7 @@
 id = "role-members"
 name = "RoleMembers"
 description = "Coming: see the members of each role. Needs full member lists large servers do not cache. BetterDiscord idea by Zerebos."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 2
 status = "coming"
 icon = "person.2.fill"

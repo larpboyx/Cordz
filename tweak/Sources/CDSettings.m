@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.5";
+NSString *const CDVersion = @"1.0.0-beta.6";
 
 @implementation CDSettings
 
@@ -13,6 +13,14 @@ NSString *const CDVersion = @"1.0.0-beta.5";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.6" : @[
+      @{@"icon" : @"paintpalette.fill",
+        @"title" : @"More BetterDiscord themes",
+        @"description" : @"10 more BetterDiscord palettes in Design, 27 themes total: SoftX, Frosted Glass, Fluent, Translucence, MinimalCord, Cyberpunk 2077, Wildberry, Discord Dark, Noctis Viola and system24. Palette ports, credited in Design."},
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"More BetterDiscord plugins",
+        @"description" : @"14 new mods, 109 total: UncompressedImages, GoogleSearchReplace, HideChatIcons, BetterNsfwTag, EditChannels, EditRoles and HideEmbedLink work now; GameActivityToggle, ReadAllNotificationsButton, OnlineFriendCount, ServerCounter, ChannelTabs, FavoriteMedia and TopRoleEverywhere are honestly marked Coming."},
+    ],
     @"1.0.0-beta.5" : @[
       @{@"icon" : @"paintpalette.fill",
         @"title" : @"BetterDiscord themes",
@@ -126,6 +134,26 @@ NSString *const CDVersion = @"1.0.0-beta.5";
        @"midnight flavor by refact0r" ],
     @[ @"Rose Pine", @"#c4a7e7", @"#191724", @"#1f1d2e",
        @"midnight flavor by refact0r" ],
+    @[ @"SoftX", @"#00e7a9", @"#171423", @"#211c33",
+       @"BetterDiscord theme by Gibbu" ],
+    @[ @"Frosted Glass", @"#ff339f", @"#171226", @"#211a36",
+       @"BetterDiscord theme by Gibbu" ],
+    @[ @"Fluent", @"#62cdfe", @"#202020", @"#2c2c2c",
+       @"BetterDiscord theme by Gibbu" ],
+    @[ @"Translucence", @"#cb7cf3", @"#14101f", @"#241e33",
+       @"BetterDiscord theme by CapnKitten" ],
+    @[ @"MinimalCord", @"#16bcf9", @"#1e1f22", @"#2b2d31",
+       @"BetterDiscord theme by Gibbu" ],
+    @[ @"Cyberpunk 2077", @"#ff003c", @"#170005", @"#170d16",
+       @"BetterDiscord theme by bielak" ],
+    @[ @"Wildberry", @"#e84a8a", @"#22142e", @"#2e1b3e",
+       @"BetterDiscord theme by Daggy1234" ],
+    @[ @"Discord Dark", @"#58a6ff", @"#0d1117", @"#161b22",
+       @"BetterDiscord theme by SyndiShanX" ],
+    @[ @"Noctis Viola", @"#df769b", @"#30243d", @"#362f3d",
+       @"BetterDiscord theme by Goslopo" ],
+    @[ @"system24", @"#5865f2", @"#171717", @"#222222",
+       @"BetterDiscord theme by refact0r" ],
   ];
 }
 

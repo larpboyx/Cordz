@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0-beta.6
+
+BetterDiscord batch 2: more themes and plugins Cordz can do on iOS,
+original implementations, no BetterDiscord CSS/code/assets copied.
+
+- Themes (Design, 27 total): 10 more BetterDiscord palette ports with
+  author credit in Design — SoftX, Frosted Glass, Fluent and
+  MinimalCord (Gibbu), Translucence (CapnKitten), Cyberpunk 2077
+  (bielak), Wildberry (Daggy1234), Discord Dark (SyndiShanX), Noctis
+  Viola (Goslopo), system24 (refact0r).
+- Plugins (109 total, Tier 2 now 54): 14 more BetterDiscord-catalog
+  mods. Implemented: UncompressedImages, GoogleSearchReplace,
+  HideChatIcons, BetterNsfwTag, EditChannels, EditRoles,
+  HideEmbedLink. Coming, honestly marked: GameActivityToggle,
+  ReadAllNotificationsButton, OnlineFriendCount, ServerCounter,
+  ChannelTabs, FavoriteMedia, TopRoleEverywhere.
+- Static-checked only, not compile/device proven.
+
 ## 1.0.0-beta.5
 
 BetterDiscord batch: themes and plugins Cordz can do on iOS, original

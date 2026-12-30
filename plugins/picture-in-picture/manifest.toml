@@ -3,7 +3,7 @@
 id = "picture-in-picture"
 name = "PictureInPicture"
 description = "Picture in picture for videos."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 1
 status = "implemented"
 icon = "pip.enter"

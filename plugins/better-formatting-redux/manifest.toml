@@ -3,7 +3,7 @@
 id = "better-formatting-redux"
 name = "BetterFormattingRedux"
 description = "Formatting wrappers in outgoing messages: ^^superscript^^, %%small caps%%, ##fullwidth##, &&upside down&&. BetterDiscord idea by Zerebos."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 2
 status = "implemented"
 icon = "textformat.alt"

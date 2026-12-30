@@ -2,7 +2,7 @@
 
 # Cordz plugins
 
-95 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 40; 85 implemented, 10 coming. Catalog version 1.0.0-beta.5, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
+109 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 54; 92 implemented, 17 coming. Catalog version 1.0.0-beta.6, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
 
 Each built-in folder is a catalog package (`manifest.toml` + `README.md`) generated from the canonical catalog in `tweak/Sources/CDData.m` by `scripts/generate-plugins.py`, so it cannot drift from the tweak. These mods are built into Cordz itself — toggle them in Cordz > Plugins, everything defaults OFF. The generated packages have no `main.lua`: the apply paths are native tweak code, and the astral compat shim's settings API is per-plugin storage, so a Lua shim toggling a built-in mod would be fake. Astral-source files added into a folder (for example `main.lua` and `i18n/`) are left exactly as added. Machine-readable index: [index.json](index.json).
 
@@ -105,6 +105,20 @@ Each built-in folder is a catalog package (`manifest.toml` + `README.md`) genera
 - [CustomStatusPresets](custom-status-presets/) — Coming: saved custom statuses as quick picks. BetterDiscord idea. (coming)
 - [PersonalPins](personal-pins/) — Coming: pin messages locally, just for you. BetterDiscord idea by DevilBro. (coming)
 - [ServerHider](server-hider/) — Coming: hide servers from your server list. BetterDiscord idea by DevilBro. (coming)
+- [UncompressedImages](uncompressed-images/) — Media links you send use the CDN host, so previews stay sharp. BetterDiscord idea by Knew. (implemented)
+- [GoogleSearchReplace](google-search-replace/) — Google search links you send become DuckDuckGo searches. BetterDiscord idea by DevilBro. (implemented)
+- [HideChatIcons](hide-chat-icons/) — Hides gift, GIF, sticker and app buttons in the chat bar. BetterDiscord idea by Farcrada. (implemented)
+- [BetterNsfwTag](better-nsfw-tag/) — NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro. (implemented)
+- [EditChannels](edit-channels/) — Rename channels locally with your own rules. BetterDiscord idea by DevilBro. (implemented)
+- [EditRoles](edit-roles/) — Rename roles locally with your own rules. BetterDiscord idea by DevilBro. (implemented)
+- [HideEmbedLink](hide-embed-link/) — Hides bare link labels under embeds. BetterDiscord idea by Dastan. (implemented)
+- [GameActivityToggle](game-activity-toggle/) — Coming: quick toggle for game activity status. Needs a presence setting hook. BetterDiscord idea by DevilBro. (coming)
+- [ReadAllNotificationsButton](read-all-notifications-button/) — Coming: mark everything read in one tap. Needs Discord acknowledgement state. BetterDiscord idea by DevilBro. (coming)
+- [OnlineFriendCount](online-friend-count/) — Coming: online friend counter in the server list. Needs a reliable online count source. BetterDiscord idea by Zerthox. (coming)
+- [ServerCounter](server-counter/) — Coming: count of servers in your server list. Needs a reliable list count. BetterDiscord idea by DevilBro. (coming)
+- [ChannelTabs](channel-tabs/) — Coming: browser-style channel tabs. Desktop navigation feature with no phone equivalent yet. BetterDiscord idea by samfundev. (coming)
+- [FavoriteMedia](favorite-media/) — Coming: favourite GIFs and media into a picker. Needs local storage plus picker UI. BetterDiscord idea by Dastan. (coming)
+- [TopRoleEverywhere](top-role-everywhere/) — Coming: highest role tag next to names. Needs per-user top role data. BetterDiscord idea by DevilBro. (coming)
 - [ImageZoom](image-zoom/) — Long-press any image for a full-screen zoom viewer. (implemented)
 
 ## Astral plugins

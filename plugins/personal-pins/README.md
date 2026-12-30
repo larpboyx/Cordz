@@ -4,7 +4,7 @@ Coming: pin messages locally, just for you. BetterDiscord idea by DevilBro.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `pin`
 - Permissions used: `ui.patch`
 

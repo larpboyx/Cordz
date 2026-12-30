@@ -4,11 +4,11 @@ Translate messages without leaving Discord.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `character.bubble`
 - Permissions used: `discord.messages`, `network`
 
-Implemented in Cordz 1.0.0-beta.5. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Target language code, e.g. en or es.
 

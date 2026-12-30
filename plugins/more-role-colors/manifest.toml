@@ -3,7 +3,7 @@
 id = "more-role-colors"
 name = "MoreRoleColors"
 description = "Coming: role colours on usernames everywhere. Needs member role data per server. BetterDiscord idea by DaddyBoard."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 2
 status = "coming"
 icon = "paintbrush.fill"

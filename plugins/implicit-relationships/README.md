@@ -4,11 +4,11 @@ Relationship data Cordz has cached. Gear opens it.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `person.2`
 - Permissions used: `discord.relationships`, `ui.dialogs`
 
-Implemented in Cordz 1.0.0-beta.5. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View relationships.
 

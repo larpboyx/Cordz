@@ -4,11 +4,11 @@ Pronouns next to names in chat.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.5
+- Version: 1.0.0-beta.6
 - Icon: SF Symbol `person.wave.2`
 - Permissions used: `network`
 
-Implemented in Cordz 1.0.0-beta.5. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.6. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

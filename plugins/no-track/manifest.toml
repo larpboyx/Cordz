@@ -3,7 +3,7 @@
 id = "no-track"
 name = "NoTrack"
 description = "Blocks Discord analytics, metrics and crash reporting requests."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 2
 status = "implemented"
 icon = "hand.raised"

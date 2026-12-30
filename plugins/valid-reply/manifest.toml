@@ -3,7 +3,7 @@
 id = "valid-reply"
 name = "ValidReply"
 description = "Fixes reply previews that fail to load."
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 tier = 1
 status = "implemented"
 icon = "arrowshape.turn.up.left.circle"
