@@ -16,7 +16,79 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="$ROOT/tweak/vendor/pluto"
 MARKER="$DEST/.cordz-pluto-version"
 
+# iOS 15 deployment target vs the iOS 27.3 SDK's libc++: the out-of-line
+# std::operator<<(ostream, string) symbol ([abi:nqe220106]) only exists in
+# newer libc++, so any kept Soup source streaming a std::string fails to
+# link at min-target 15.0 even with -lc++. Rewrite those stream insertions
+# to ostream::write (ancient symbol, same output) in the fetched copy.
+# Idempotent; fails loud if upstream text changes under the pin.
+patch_ostream_string() {
+  python3 - "$DEST" <<'PYEOF'
+import pathlib, sys
+dest = pathlib.Path(sys.argv[1])
+edits = [
+    ("src/vendor/Soup/soup/Oid.cpp",
+     "\t\treturn os << v.toString();",
+     "\t\tconst std::string s = v.toString();\n"
+     "\t\tos.write(s.data(), (std::streamsize)s.size());\n"
+     "\t\treturn os;"),
+    ("src/vendor/Soup/soup/Mixed.cpp",
+     "\t\tos << v.toString();",
+     "\t\tconst std::string s = v.toString();\n"
+     "\t\tos.write(s.data(), (std::streamsize)s.size());"),
+    ("src/vendor/Soup/soup/stringifyable.hpp",
+     "return os << v.toString(); \\",
+     "const ::std::string s = v.toString(); \\\n"
+     "os.write(s.data(), (::std::streamsize)s.size()); \\\n"
+     "return os; \\"),
+    ("src/vendor/Soup/soup/ObfusString.hpp",
+     "\t\t\tos << str.str();",
+     "\t\t\tconst std::string s = str.str();\n"
+     "\t\t\tos.write(s.data(), (std::streamsize)s.size());"),
+    ("src/vendor/Soup/soup/log.cpp",
+     "\t\tstd::cout << msg;",
+     "\t\tstd::cout.write(msg.data(), (std::streamsize)msg.size());"),
+    ("src/vendor/Soup/soup/os.cpp",
+     "\t\t\targsof << std::move(flatargs);",
+     "\t\t\targsof.write(flatargs.data(), (std::streamsize)flatargs.size());"),
+    ("src/vendor/Soup/soup/Regex.cpp",
+     "\t\t\tss << std::move(str);",
+     "\t\t\tss.write(str.data(), (std::streamsize)str.size());"),
+    ("src/vendor/Soup/soup/Regex.cpp",
+     "\t\tss << node_to_graphviz_dot_string(node);",
+     "\t\t{ const std::string s = node_to_graphviz_dot_string(node);\n"
+     "\t\t  ss.write(s.data(), (std::streamsize)s.size()); }"),
+    ("src/vendor/Soup/soup/Regex.cpp",
+     "\t\t\tss << node_to_graphviz_dot_string(node->getSuccessTransition());",
+     "\t\t\t{ const std::string s = node_to_graphviz_dot_string(node->getSuccessTransition());\n"
+     "\t\t\t  ss.write(s.data(), (std::streamsize)s.size()); }"),
+    ("src/vendor/Soup/soup/Regex.cpp",
+     "\t\t\tss << node_to_graphviz_dot_string(node->getRollbackTransition());",
+     "\t\t\t{ const std::string s = node_to_graphviz_dot_string(node->getRollbackTransition());\n"
+     "\t\t\t  ss.write(s.data(), (std::streamsize)s.size()); }"),
+    ("src/vendor/Soup/soup/Regex.cpp",
+     "\t\tss << \"label=\" << string::escape(toFullString()) << \";\\n\";",
+     "\t\tss << \"label=\";\n"
+     "\t\t{ const std::string s = string::escape(toFullString());\n"
+     "\t\t  ss.write(s.data(), (std::streamsize)s.size()); }\n"
+     "\t\tss << \";\\n\";"),
+]
+for rel, old, new in edits:
+    p = dest / rel
+    text = p.read_text()
+    if old in text:
+        p.write_text(text.replace(old, new))
+        print(f"patched {rel}: ostream<<string -> ostream::write")
+    elif new in text:
+        print(f"already patched {rel}")
+    else:
+        sys.exit(f"fetch-pluto: expected text not found in {rel}; "
+                 "upstream changed, update the ostream patch")
+PYEOF
+}
+
 if [ -f "$MARKER" ] && [ "$(cat "$MARKER")" = "$PLUTO_VERSION" ] && [ -f "$DEST/src/lua.h" ]; then
+  patch_ostream_string
   echo "Pluto $PLUTO_VERSION already fetched"
   exit 0
 fi
@@ -43,5 +115,6 @@ rm -rf "$DEST"
 mkdir -p "$DEST"
 tar -xzf "$TMP/pluto.tar.gz" -C "$TMP"
 cp -R "$TMP/Pluto-${PLUTO_VERSION}/." "$DEST/"
+patch_ostream_string
 printf '%s' "$PLUTO_VERSION" > "$MARKER"
 echo "==> Pluto $PLUTO_VERSION ready in tweak/vendor/pluto (MIT, see its LICENSE)"

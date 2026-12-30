@@ -65,13 +65,13 @@ Cordz_CFLAGS := -fobjc-arc -ISources $(PLUTO_CFLAGS)
 Cordz_CCFLAGS := -std=c++17
 Cordz_FRAMEWORKS := UIKit QuartzCore UniformTypeIdentifiers AVFoundation AVKit MediaPlayer Security
 Cordz_LIBRARIES := z c++ sqlite3
-# Pluto/Soup C++ objects reference libc++ symbols (e.g. std::__1::operator<<
-# from Soup's Oid.cpp). c++ is in LIBRARIES above; repeat it in LDFLAGS so
-# libc++ is on the link line even though the link driver is clang, not
-# clang++. Harmless when CORDZ_NO_PLUTO=1 (no C++ objects, same dylib dep
-# Discord already loads). pthread/dlopen used by Pluto/Soup are in
-# libSystem on iOS, no extra libs needed.
-Cordz_LDFLAGS += -lc++
+# libc++ comes from c++ in Cordz_LIBRARIES above (Theos emits -lc++);
+# do not repeat it in LDFLAGS, that only earns a duplicate-library
+# warning. The ostream<<string undefined symbol at iOS 15 target was
+# NOT a missing -lc++: that abi-tagged libc++ symbol does not exist in
+# older libc++, so scripts/fetch-pluto.sh rewrites those insertions to
+# ostream::write in the fetched Soup sources. pthread/dlopen used by
+# Pluto/Soup are in libSystem on iOS, no extra libs needed.
 # Runtime swizzling instead of Substrate so the dylib has no extra
 # dependency inside the IPA.
 Cordz_LOGOS_DEFAULT_GENERATOR := internal
