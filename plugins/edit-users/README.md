@@ -4,7 +4,7 @@ Partial: rename how users appear in chat with your rules.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `person.crop.circle.badge.pencil`
 - Permissions used: `ui.patch`
 

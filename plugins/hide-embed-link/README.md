@@ -4,7 +4,7 @@ Partial: embeds on bare-link messages are suppressed locally. BetterDiscord idea
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `link.badge.minus`
 - Permissions used: `ui.patch`
 

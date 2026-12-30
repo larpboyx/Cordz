@@ -4,11 +4,11 @@ Blocks Discord analytics, metrics and crash-report requests.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `hand.raised`
 - Permissions used: `network`
 
-Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

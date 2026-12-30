@@ -4,11 +4,11 @@ Replace text in your outgoing messages with your own rules.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `text.badge.checkmark`
 - Permissions used: `discord.messages`
 
-Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Rules: one find=replacement per line.
 

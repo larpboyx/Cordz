@@ -4,7 +4,7 @@ Partial: one audio ping per DM burst, not per message.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `bell.badge`
 - Permissions used: `events.gateway`
 

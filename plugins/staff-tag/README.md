@@ -4,7 +4,7 @@ Partial: [owner]/[admin] tag next to names in chat. BetterDiscord idea by DevilB
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `crown.fill`
 - Permissions used: `ui.patch`
 

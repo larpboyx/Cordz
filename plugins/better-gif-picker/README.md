@@ -4,7 +4,7 @@ Partial: GIF picker opens on your favourites when the button is found.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `heart.rectangle`
 - Permissions used: `ui.patch`
 

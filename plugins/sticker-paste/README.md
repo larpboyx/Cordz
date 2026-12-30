@@ -4,7 +4,7 @@ Partial: sending a sticker holds it instead of sending instantly.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `face.smiling`
 - Permissions used: `ui.patch`
 

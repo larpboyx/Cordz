@@ -4,7 +4,7 @@ Partial: recent-channel tab bar over chat. BetterDiscord idea by samfundev.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `rectangle.split.3x1`
 - Permissions used: `ui.patch`
 

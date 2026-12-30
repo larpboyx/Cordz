@@ -4,7 +4,7 @@ Partial: unavailable and role-locked emoji removed from picker data.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `face.smiling.inverse`
 - Permissions used: `ui.patch`
 

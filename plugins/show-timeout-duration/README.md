@@ -4,7 +4,7 @@ Partial: timeout time left next to names in chat.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `hourglass`
 - Permissions used: `ui.patch`
 

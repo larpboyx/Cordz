@@ -4,7 +4,7 @@ Partial: channel names read clean: capitalised, dashes become spaces. BetterDisc
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.10
+- Version: 1.0.0-beta.11
 - Icon: SF Symbol `text.bubble.fill`
 - Permissions used: `ui.patch`
 
