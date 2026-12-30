@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.9";
+NSString *const CDVersion = @"1.0.0-beta.10";
 
 @implementation CDSettings
 
@@ -13,6 +13,17 @@ NSString *const CDVersion = @"1.0.0-beta.9";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.10" : @[
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"Way more plugins work",
+        @"description" : @"64 working, 44 partial, 1 coming. Coming Soon plugins got real paths: typing pill, who reacted, blocked messages hidden, spoilers revealed, call timer, split large messages, and more."},
+      @{@"icon" : @"command",
+        @"title" : @"New commands",
+        @"description" : @"Send /pin, /reviews, /savevoice, /search, /status, /readall, /favmedia and more. Turn the plugin on first, then type the command in chat."},
+      @{@"icon" : @"bolt.fill",
+        @"title" : @"Data mods need one relaunch",
+        @"description" : @"Plugins that read Discord data (typing, reactions, message log, presence) need Discord relaunched once after you turn them on, so Cordz can read the live feed."},
+    ],
     @"1.0.0-beta.9" : @[
       @{@"icon" : @"gearshape.fill",
         @"title" : @"Opens inside Settings",

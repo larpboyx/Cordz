@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "custom-rpc"
 name = "CustomRPC"
-description = "Partial: custom Rich Presence on your profile."
-version = "1.0.0-beta.9"
+description = "Custom Rich Presence on your profile."
+version = "1.0.0-beta.10"
 tier = 2
-status = "partial"
+status = "implemented"
 icon = "gamecontroller"
 built_in = true
 permissions = ["gateway.send"]

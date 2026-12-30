@@ -54,6 +54,15 @@ NSDate *_Nullable CDDateFromSnowflake(NSString *snowflake);
 NSString *CDRelativeTime(NSDate *date);
 NSString *CDNowPlayingText(void);
 
+// Beta 10 UI entry points (CDModsUI.m), called from CDMods.m data/command
+// paths. All are main-queue, safe-mode no-ops, and default-off gated by
+// their mod ids (preview-message, favorite-emoji-first, add-attachments,
+// jump-to-top). CDModsUIComposerChanged with empty text is also the
+// keyboard-hidden signal: it clears the preview pill and favorites bar.
+void CDModsUIPickAttachmentForMessage(NSDictionary *message);
+void CDModsUIComposerChanged(NSString *text);
+void CDModsUIRefreshOverlays(void);
+
 #ifdef __cplusplus
 }
 #endif

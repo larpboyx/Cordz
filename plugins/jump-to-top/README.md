@@ -1,10 +1,10 @@
 # JumpToTop
 
-Partial: jump to the first message in a channel.
+Partial: Top pill scrolls the channel to the first message.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `arrow.up.to.line`
 - Permissions used: `ui.navigate`
 

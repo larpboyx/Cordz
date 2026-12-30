@@ -1,14 +1,14 @@
 # MessageLogger
 
-Partial: local-only log of deleted and edited messages. Gear opens the log.
+Local-only log of deleted and edited messages. Gear opens the log.
 
 - Tier: 2
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `doc.text.magnifyingglass`
 - Permissions used: `events.gateway`, `storage`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View log.
 

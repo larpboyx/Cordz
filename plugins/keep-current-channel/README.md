@@ -1,10 +1,10 @@
 # KeepCurrentChannel
 
-Partial: returns to your channel after switching accounts.
+Partial: returns to your last channel after relaunch.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `arrow.uturn.backward.circle`
 - Permissions used: `storage`, `ui.navigate`
 

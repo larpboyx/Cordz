@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "permissions-viewer"
 name = "PermissionsViewer"
-description = "Partial: view permissions and roles for users and channels."
-version = "1.0.0-beta.9"
+description = "Your roles and permissions in the current server. Gear or /perms."
+version = "1.0.0-beta.10"
 tier = 1
-status = "partial"
+status = "implemented"
 icon = "lock.shield"
 built_in = true
 permissions = ["discord.permissions", "ui.dialogs"]

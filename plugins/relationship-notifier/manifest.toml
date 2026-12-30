@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "relationship-notifier"
 name = "RelationshipNotifier"
-description = "Partial: notifies you when a friend or server removes you."
-version = "1.0.0-beta.9"
+description = "Toast when a friend or server removes you."
+version = "1.0.0-beta.10"
 tier = 1
-status = "partial"
+status = "implemented"
 icon = "person.crop.circle.badge.minus"
 built_in = true
 permissions = ["events.gateway", "ui.toasts"]

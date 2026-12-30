@@ -1,10 +1,10 @@
 # Decor
 
-Partial: your Decor avatar decoration, rendered locally.
+Partial: your Decor avatar decoration on your own profile surfaces.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `sparkles`
 - Permissions used: `network`, `ui.patch`
 

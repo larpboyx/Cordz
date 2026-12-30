@@ -1,10 +1,10 @@
 # ShowHiddenChannels
 
-Partial: lists channels Cordz knows about, hidden ones marked. Gear opens the list.
+Partial: channels Cordz knows about, hidden ones marked. Gear opens the list.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `eye.slash.circle`
 - Permissions used: `discord.guilds`, `ui.dialogs`
 

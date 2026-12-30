@@ -1,14 +1,14 @@
 # NoBlockedMessages
 
-Coming: hides blocked and ignored messages completely.
+Blocked and ignored users' messages are hidden completely.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `hand.raised.slash`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

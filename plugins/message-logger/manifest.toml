@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "message-logger"
 name = "MessageLogger"
-description = "Partial: local-only log of deleted and edited messages. Gear opens the log."
-version = "1.0.0-beta.9"
+description = "Local-only log of deleted and edited messages. Gear opens the log."
+version = "1.0.0-beta.10"
 tier = 2
-status = "partial"
+status = "implemented"
 icon = "doc.text.magnifyingglass"
 built_in = true
 permissions = ["events.gateway", "storage"]

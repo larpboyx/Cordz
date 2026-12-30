@@ -1,14 +1,14 @@
 # EditUsers
 
-Coming: rename how users appear in your client.
+Partial: rename how users appear in chat with your rules.
 
 - Tier: 2
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: partial
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `person.crop.circle.badge.pencil`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 Gear settings: username=New Name lines.
 

@@ -1,10 +1,10 @@
 # SpotifyControls
 
-Partial: now Playing pill; tap to insert, presence while it plays.
+Partial: Now Playing pill from iOS system player; tap to insert. Presence while it plays.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `music.note`
 - Permissions used: `gateway.send`, `ui.toasts`
 

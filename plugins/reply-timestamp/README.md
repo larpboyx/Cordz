@@ -1,14 +1,14 @@
 # ReplyTimestamp
 
-Coming: timestamp on replied-message previews.
+Partial: age added to replied-message previews in chat.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: partial
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `clock.arrow.circlepath`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 No gear settings; the toggle is the whole control.
 

@@ -1,16 +1,16 @@
 # TypingIndicator
 
-Coming: see who is typing in a channel from the list.
+Toast when someone types in another channel.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `text.bubble`
 - Permissions used: `events.gateway`, `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
-No gear settings; the toggle is the whole control.
+Gear settings: Who is typing now.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

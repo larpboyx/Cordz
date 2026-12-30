@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-beta.9",
+  "version": "1.0.0-beta.10",
   "count": 112,
   "built_in_count": 109,
   "astral_count": 3,
@@ -93,9 +93,9 @@
       "id": "preview-message",
       "name": "PreviewMessage",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: preview your message before sending it.",
+      "description": "Live preview pill above the composer while you type.",
       "icon": "eye",
       "permissions": [
         "ui.composer",
@@ -119,9 +119,9 @@
       "id": "mention-avatars",
       "name": "MentionAvatars",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: shows avatars and role icons inside mentions.",
+      "description": "Partial: avatar pill next to usernames Cordz recognises.",
       "icon": "at.circle",
       "permissions": [
         "ui.patch"
@@ -131,9 +131,9 @@
       "id": "typing-tweaks",
       "name": "TypingTweaks",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: avatars and role colours in the typing indicator.",
+      "description": "Pill showing who is typing in the current channel.",
       "icon": "ellipsis.bubble",
       "permissions": [
         "ui.patch"
@@ -143,9 +143,9 @@
       "id": "who-reacted",
       "name": "WhoReacted",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: renders the avatars of users who reacted to a message.",
+      "description": "Toast naming who reacted. Gear shows recent reactors.",
       "icon": "heart.circle",
       "permissions": [
         "ui.patch"
@@ -155,9 +155,9 @@
       "id": "blur-nsfw",
       "name": "BlurNSFW",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: blurs attachments in NSFW channels until tapped.",
+      "description": "Attachments in NSFW channels are spoiler-blurred until tapped.",
       "icon": "eye.trianglebadge.exclamationmark",
       "permissions": [
         "ui.patch"
@@ -167,9 +167,9 @@
       "id": "no-blocked-messages",
       "name": "NoBlockedMessages",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: hides blocked and ignored messages completely.",
+      "description": "Blocked and ignored users' messages are hidden completely.",
       "icon": "hand.raised.slash",
       "permissions": [
         "ui.patch"
@@ -179,9 +179,9 @@
       "id": "no-pending-count",
       "name": "NoPendingCount",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: hides friend and message request ping counts.",
+      "description": "Partial: clears friend/message request badges on the tab bar.",
       "icon": "bell.slash.fill",
       "permissions": [
         "ui.patch"
@@ -191,9 +191,9 @@
       "id": "no-typing-animation",
       "name": "NoTypingAnimation",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: stops the typing dots animation.",
+      "description": "Typing indicator is hidden (typing events are dropped locally).",
       "icon": "ellipsis",
       "permissions": [
         "ui.patch"
@@ -203,9 +203,9 @@
       "id": "force-owner-crown",
       "name": "ForceOwnerCrown",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: owner crown next to usernames, even in large servers.",
+      "description": "Partial: [owner] tag next to the server owner's name in chat.",
       "icon": "crown",
       "permissions": [
         "ui.patch"
@@ -215,9 +215,9 @@
       "id": "role-color-everywhere",
       "name": "RoleColorEverywhere",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: top role colour in more places.",
+      "description": "Partial: top role colour on names in chat messages.",
       "icon": "paintbrush",
       "permissions": [
         "ui.patch"
@@ -227,9 +227,9 @@
       "id": "show-me-your-name",
       "name": "ShowMeYourName",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: shows usernames next to nicknames.",
+      "description": "Partial: (@username) next to nicknames in chat.",
       "icon": "person.text.rectangle",
       "permissions": [
         "ui.patch"
@@ -239,9 +239,9 @@
       "id": "irc-colors",
       "name": "IrcColors",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: unique username colours, like IRC clients.",
+      "description": "Partial: unique hash colour per username in chat.",
       "icon": "swatchpalette",
       "permissions": [
         "ui.patch"
@@ -263,9 +263,9 @@
       "id": "loading-quotes",
       "name": "LoadingQuotes",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: your own quotes on Discord's loading screen.",
+      "description": "Your quote pill when Discord comes to the front.",
       "icon": "quote.bubble",
       "permissions": [
         "ui.patch"
@@ -275,9 +275,9 @@
       "id": "reply-timestamp",
       "name": "ReplyTimestamp",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: timestamp on replied-message previews.",
+      "description": "Partial: age added to replied-message previews in chat.",
       "icon": "clock.arrow.circlepath",
       "permissions": [
         "ui.patch"
@@ -287,9 +287,9 @@
       "id": "message-latency",
       "name": "MessageLatency",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: marks messages that took a while to send.",
+      "description": "Toast when a message takes over a second to send.",
       "icon": "gauge.with.dots.needle.33percent",
       "permissions": [
         "ui.patch"
@@ -299,9 +299,9 @@
       "id": "favorite-emoji-first",
       "name": "FavoriteEmojiFirst",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: favourite emoji first in autocomplete.",
+      "description": "Your favourite emoji bar above the composer. Tap one to insert it.",
       "icon": "star.circle",
       "permissions": [
         "ui.patch"
@@ -311,9 +311,9 @@
       "id": "gif-paste",
       "name": "GifPaste",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: picking a GIF inserts its link instead of sending instantly.",
+      "description": "Partial: sending a GIF link puts it back in the composer instead.",
       "icon": "photo.on.rectangle",
       "permissions": [
         "ui.patch"
@@ -323,9 +323,9 @@
       "id": "sticker-paste",
       "name": "StickerPaste",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: picking a sticker inserts it instead of sending instantly.",
+      "description": "Partial: sending a sticker holds it instead of sending instantly.",
       "icon": "face.smiling",
       "permissions": [
         "ui.patch"
@@ -337,7 +337,7 @@
       "tier": 1,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: GIF picker opens on your favourites.",
+      "description": "Partial: GIF picker opens on your favourites when the button is found.",
       "icon": "heart.rectangle",
       "permissions": [
         "ui.patch"
@@ -347,9 +347,9 @@
       "id": "copy-emoji-markdown",
       "name": "CopyEmojiMarkdown",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: copy emoji as formatted markdown text.",
+      "description": "Send /copyemoji with a custom emoji to copy its markdown.",
       "icon": "doc.on.doc",
       "permissions": [
         "ui.message_actions"
@@ -359,9 +359,9 @@
       "id": "view-icons",
       "name": "ViewIcons",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: view avatars, banners and decorations full size.",
+      "description": "Tap an avatar or icon to view it full size, or send /avatar username.",
       "icon": "person.crop.circle",
       "permissions": [
         "ui.dialogs"
@@ -371,9 +371,9 @@
       "id": "voice-download",
       "name": "VoiceDownload",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: download voice messages to Files.",
+      "description": "Send /savevoice to save the last voice message to Files.",
       "icon": "arrow.down.circle",
       "permissions": [
         "files.read"
@@ -385,7 +385,7 @@
       "tier": 1,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: picture in picture for videos.",
+      "description": "Partial: picture in picture when Discord uses a standard video layer.",
       "icon": "pip.enter",
       "permissions": [
         "ui.patch",
@@ -396,9 +396,9 @@
       "id": "call-timer",
       "name": "CallTimer",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: a timer in voice calls.",
+      "description": "Timer pill while you are in a voice call.",
       "icon": "timer",
       "permissions": [
         "ui.patch"
@@ -408,9 +408,9 @@
       "id": "member-count",
       "name": "MemberCount",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: online, total and in-voice counts for servers.",
+      "description": "Member, online and in-voice counts pill for the current server. Gear shows details.",
       "icon": "person.3",
       "permissions": [
         "discord.guilds",
@@ -421,9 +421,9 @@
       "id": "server-info",
       "name": "ServerInfo",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: a proper server info page.",
+      "description": "Server info pill and gear page for the current server.",
       "icon": "info.circle",
       "permissions": [
         "discord.guilds",
@@ -434,9 +434,9 @@
       "id": "permissions-viewer",
       "name": "PermissionsViewer",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: view permissions and roles for users and channels.",
+      "description": "Your roles and permissions in the current server. Gear or /perms.",
       "icon": "lock.shield",
       "permissions": [
         "discord.permissions",
@@ -447,9 +447,9 @@
       "id": "show-timeout-duration",
       "name": "ShowTimeoutDuration",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: shows how long a timeout has left.",
+      "description": "Partial: timeout time left next to names in chat.",
       "icon": "hourglass",
       "permissions": [
         "ui.patch"
@@ -459,9 +459,9 @@
       "id": "platform-indicators",
       "name": "PlatformIndicators",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: desktop, mobile and web indicators on users.",
+      "description": "Partial: [desktop/mobile/web] next to names in chat.",
       "icon": "iphone.and.arrow.forward",
       "permissions": [
         "ui.patch"
@@ -471,9 +471,9 @@
       "id": "user-voice-show",
       "name": "UserVoiceShow",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: indicator when a user is in a voice channel.",
+      "description": "Partial: [in voice] next to names in chat.",
       "icon": "speaker.wave.2",
       "permissions": [
         "ui.patch"
@@ -483,9 +483,9 @@
       "id": "typing-indicator",
       "name": "TypingIndicator",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: see who is typing in a channel from the list.",
+      "description": "Toast when someone types in another channel.",
       "icon": "text.bubble",
       "permissions": [
         "events.gateway",
@@ -508,9 +508,9 @@
       "id": "relationship-notifier",
       "name": "RelationshipNotifier",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: notifies you when a friend or server removes you.",
+      "description": "Toast when a friend or server removes you.",
       "icon": "person.crop.circle.badge.minus",
       "permissions": [
         "events.gateway",
@@ -534,9 +534,9 @@
       "id": "user-messages-pronouns",
       "name": "UserMessagesPronouns",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: pronouns next to names in chat.",
+      "description": "Partial: PronounDB pronouns next to names in chat.",
       "icon": "person.wave.2",
       "permissions": [
         "network"
@@ -546,9 +546,9 @@
       "id": "review-db",
       "name": "ReviewDB",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: reviews on user profiles.",
+      "description": "Send /reviews username to read ReviewDB reviews.",
       "icon": "star.bubble",
       "permissions": [
         "network",
@@ -559,9 +559,9 @@
       "id": "dearrow",
       "name": "Dearrow",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: calmer YouTube embed titles and thumbnails.",
+      "description": "Partial: calmer YouTube embed titles from Dearrow, once fetched.",
       "icon": "play.rectangle",
       "permissions": [
         "network",
@@ -572,9 +572,9 @@
       "id": "hide-media",
       "name": "HideMedia",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: hide attachments and embeds on single messages.",
+      "description": "Send /hidemedia to hide media on the last message, locally. Long-press sheet too.",
       "icon": "photo.slash",
       "permissions": [
         "ui.message_actions"
@@ -584,9 +584,9 @@
       "id": "reveal-all-spoilers",
       "name": "RevealAllSpoilers",
       "tier": 1,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: reveal every spoiler in a message at once.",
+      "description": "Spoilers in messages are revealed automatically.",
       "icon": "eye.fill",
       "permissions": [
         "ui.patch"
@@ -596,9 +596,9 @@
       "id": "unsuppress-embeds",
       "name": "UnsuppressEmbeds",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: bring back suppressed embeds.",
+      "description": "Suppressed embeds are shown again in your client.",
       "icon": "rectangle.on.rectangle",
       "permissions": [
         "ui.patch"
@@ -608,9 +608,9 @@
       "id": "valid-user",
       "name": "ValidUser",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: fixes mentions showing as unknown user.",
+      "description": "Partial: unknown-user mentions fixed from Cordz cache.",
       "icon": "person.crop.circle.badge.checkmark",
       "permissions": [
         "ui.patch"
@@ -620,9 +620,9 @@
       "id": "valid-reply",
       "name": "ValidReply",
       "tier": 1,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: fixes reply previews that fail to load.",
+      "description": "Partial: reply previews restored from Cordz cache when possible.",
       "icon": "arrowshape.turn.up.left.circle",
       "permissions": [
         "ui.patch"
@@ -634,7 +634,7 @@
       "tier": 1,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: jump to the first message in a channel.",
+      "description": "Partial: Top pill scrolls the channel to the first message.",
       "icon": "arrow.up.to.line",
       "permissions": [
         "ui.navigate"
@@ -644,9 +644,9 @@
       "id": "pin-dms",
       "name": "PinDMs",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: pin private channels to the top of your DM list.",
+      "description": "Pinned DM bar. Tap it to open a pinned DM. /pindm username pins.",
       "icon": "pin",
       "permissions": [
         "storage",
@@ -659,7 +659,7 @@
       "tier": 1,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: returns to your channel after switching accounts.",
+      "description": "Partial: returns to your last channel after relaunch.",
       "icon": "arrow.uturn.backward.circle",
       "permissions": [
         "storage",
@@ -670,9 +670,9 @@
       "id": "new-guild-settings",
       "name": "NewGuildSettings",
       "tier": 1,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: auto-mute and configure servers when you join.",
+      "description": "Servers you join are auto-muted with everyone/role pings off.",
       "icon": "gearshape.2",
       "permissions": [
         "discord.guilds",
@@ -683,9 +683,9 @@
       "id": "message-logger",
       "name": "MessageLogger",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: local-only log of deleted and edited messages. Gear opens the log.",
+      "description": "Local-only log of deleted and edited messages. Gear opens the log.",
       "icon": "doc.text.magnifyingglass",
       "permissions": [
         "events.gateway",
@@ -708,9 +708,9 @@
       "id": "custom-rpc",
       "name": "CustomRPC",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: custom Rich Presence on your profile.",
+      "description": "Custom Rich Presence on your profile.",
       "icon": "gamecontroller",
       "permissions": [
         "gateway.send"
@@ -722,7 +722,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: now Playing pill; tap to insert, presence while it plays.",
+      "description": "Partial: Now Playing pill from iOS system player; tap to insert. Presence while it plays.",
       "icon": "music.note",
       "permissions": [
         "gateway.send",
@@ -735,7 +735,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: send /track, /album or /artist to share Now Playing.",
+      "description": "Partial: send /track, /album or /artist to share system Now Playing.",
       "icon": "music.note.list",
       "permissions": [
         "discord.messages"
@@ -745,9 +745,9 @@
       "id": "music-rich-presence",
       "name": "MusicRichPresence",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: last.fm now-playing as your Discord presence.",
+      "description": "Last.fm now-playing as your Discord presence.",
       "icon": "headphones",
       "permissions": [
         "gateway.send",
@@ -758,9 +758,9 @@
       "id": "add-attachments",
       "name": "AddAttachments",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: long-press your own message to add a file to it.",
+      "description": "Send /addattachment to add a file to your last message.",
       "icon": "paperclip",
       "permissions": [
         "discord.messages",
@@ -772,9 +772,9 @@
       "id": "expression-manager",
       "name": "ExpressionManager",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: long-press a custom emoji message to clone it to your server.",
+      "description": "Send /cloneemoji with a custom emoji to clone it to your server.",
       "icon": "face.smiling.inverse",
       "permissions": [
         "discord.api",
@@ -785,9 +785,9 @@
       "id": "better-search",
       "name": "BetterSearch",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: search operator bar: from:, in:, has:, before:, after:.",
+      "description": "Send /search with from:, has:, in: operators. Results open in a sheet.",
       "icon": "magnifyingglass",
       "permissions": [
         "ui.insert"
@@ -799,7 +799,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: lists channels Cordz knows about, hidden ones marked. Gear opens the list.",
+      "description": "Partial: channels Cordz knows about, hidden ones marked. Gear opens the list.",
       "icon": "eye.slash.circle",
       "permissions": [
         "discord.guilds",
@@ -810,9 +810,9 @@
       "id": "no-track",
       "name": "NoTrack",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: blocks Discord analytics, metrics and crash reporting requests.",
+      "description": "Blocks Discord analytics, metrics and crash-report requests.",
       "icon": "hand.raised",
       "permissions": [
         "network"
@@ -824,7 +824,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: skips the untrusted domain / suspicious file popup.",
+      "description": "Partial: auto-taps through untrusted-domain popups when the button is found.",
       "icon": "checkmark.shield",
       "permissions": [
         "ui.patch"
@@ -836,7 +836,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: dismisses DM call idle/AFK prompts automatically.",
+      "description": "Partial: dismisses DM call idle prompts when the button is found.",
       "icon": "phone.connection",
       "permissions": [
         "ui.patch"
@@ -848,7 +848,7 @@
       "tier": 2,
       "status": "coming",
       "source": "cordz",
-      "description": "Coming: iOS caps app volume at the system maximum, so Cordz cannot boost past it yet.",
+      "description": "Coming: iOS caps app volume at the system maximum, so Cordz cannot boost past it.",
       "icon": "speaker.wave.3",
       "permissions": [
         "media"
@@ -858,9 +858,9 @@
       "id": "always-animate",
       "name": "AlwaysAnimate",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: keeps animated avatars, decorations and GIFs animating.",
+      "description": "Partial: animated avatars load as GIFs so they keep animating.",
       "icon": "play.circle",
       "permissions": [
         "ui.patch"
@@ -870,9 +870,9 @@
       "id": "edit-users",
       "name": "EditUsers",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: rename how users appear in your client.",
+      "description": "Partial: rename how users appear in chat with your rules.",
       "icon": "person.crop.circle.badge.pencil",
       "permissions": [
         "ui.patch"
@@ -884,7 +884,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: your Decor avatar decoration, rendered locally.",
+      "description": "Partial: your Decor avatar decoration on your own profile surfaces.",
       "icon": "sparkles",
       "permissions": [
         "network",
@@ -895,9 +895,9 @@
       "id": "usrbg",
       "name": "USRBG",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: your USRBG profile banner, rendered locally.",
+      "description": "Send /usrbg username to view their USRBG banner full size.",
       "icon": "photo.artframe",
       "permissions": [
         "network",
@@ -908,9 +908,9 @@
       "id": "fake-profile-themes",
       "name": "FakeProfileThemes",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: profile colours encoded in bios, rendered for Cordz users.",
+      "description": "Partial: profile colours from a cordz-theme:#RRGGBB code in the bio.",
       "icon": "paintpalette.fill",
       "permissions": [
         "ui.patch"
@@ -920,9 +920,9 @@
       "id": "more-quick-reactions",
       "name": "MoreQuickReactions",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: extra quick reactions bar over the composer.",
+      "description": "Quick reactions bar over the composer. Reacts to the latest message.",
       "icon": "heart.circle.fill",
       "permissions": [
         "ui.composer"
@@ -932,9 +932,9 @@
       "id": "message-link-embeds",
       "name": "MessageLinkEmbeds",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: preview card for linked Discord messages.",
+      "description": "Preview pill for linked Discord messages.",
       "icon": "link.circle",
       "permissions": [
         "discord.api",
@@ -945,9 +945,9 @@
       "id": "implicit-relationships",
       "name": "ImplicitRelationships",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: relationship data Cordz has cached. Gear opens it.",
+      "description": "Your relationships list. Gear or /relationships.",
       "icon": "person.2",
       "permissions": [
         "discord.relationships",
@@ -958,9 +958,9 @@
       "id": "mutual-group-dms",
       "name": "MutualGroupDMs",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: group DMs Cordz knows about. Gear opens the list.",
+      "description": "Your group DMs list. Gear opens it.",
       "icon": "person.3.fill",
       "permissions": [
         "discord.relationships",
@@ -971,9 +971,9 @@
       "id": "show-connections",
       "name": "ShowConnections",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: connected-account data from cached relationships. Gear opens it.",
+      "description": "Send /connections username to see connected accounts. Gear shows cached relationships.",
       "icon": "link.badge.plus",
       "permissions": [
         "discord.relationships",
@@ -984,9 +984,9 @@
       "id": "better-folders",
       "name": "BetterFolders",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: server counts on folder labels in the rail.",
+      "description": "Server counts for each of your folders. Gear opens the list.",
       "icon": "folder",
       "permissions": [
         "ui.patch"
@@ -1008,9 +1008,9 @@
       "id": "hide-disabled-emojis",
       "name": "HideDisabledEmojis",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: hides disabled emoji in the picker. BetterDiscord idea by Zerebos.",
+      "description": "Partial: unavailable and role-locked emoji removed from picker data.",
       "icon": "face.smiling.inverse",
       "permissions": [
         "ui.patch"
@@ -1044,9 +1044,9 @@
       "id": "better-chat-names",
       "name": "BetterChatNames",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea.",
+      "description": "Partial: channel names read clean: capitalised, dashes become spaces. BetterDiscord idea.",
       "icon": "text.bubble.fill",
       "permissions": [
         "ui.patch"
@@ -1056,9 +1056,9 @@
       "id": "split-large-messages",
       "name": "SplitLargeMessages",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: split over-2000-character messages into several sends. Needs a send queue Cordz does not have yet. BetterDiscord idea by DevilBro.",
+      "description": "Over-2000-character messages send as several messages in order.",
       "icon": "text.append",
       "permissions": [
         "ui.patch"
@@ -1068,9 +1068,9 @@
       "id": "quick-mention",
       "name": "QuickMention",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: mention button on messages. Needs the author ID, which labels do not carry. BetterDiscord idea by DevilBro.",
+      "description": "Send /mention username to insert their mention in the composer.",
       "icon": "at",
       "permissions": [
         "ui.patch"
@@ -1080,9 +1080,9 @@
       "id": "more-role-colors",
       "name": "MoreRoleColors",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: role colours on usernames everywhere. Needs member role data per server. BetterDiscord idea by DaddyBoard.",
+      "description": "Partial: role colours on usernames in chat. BetterDiscord idea by DaddyBoard.",
       "icon": "paintbrush.fill",
       "permissions": [
         "ui.patch"
@@ -1092,9 +1092,9 @@
       "id": "role-members",
       "name": "RoleMembers",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: see the members of each role. Needs full member lists large servers do not cache. BetterDiscord idea by Zerebos.",
+      "description": "Members grouped by role. Gear or /roles.",
       "icon": "person.2.fill",
       "permissions": [
         "ui.patch"
@@ -1104,9 +1104,9 @@
       "id": "staff-tag",
       "name": "StaffTag",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: crown/tag for server owners and admins. Needs owner/admin data per user. BetterDiscord idea by DevilBro.",
+      "description": "Partial: [owner]/[admin] tag next to names in chat. BetterDiscord idea by DevilBro.",
       "icon": "crown.fill",
       "permissions": [
         "ui.patch"
@@ -1116,9 +1116,9 @@
       "id": "show-badges-in-chat",
       "name": "ShowBadgesInChat",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: profile badges next to names in chat. Needs per-user badge flags. BetterDiscord idea by DevilBro.",
+      "description": "Partial: real profile badges as text tags next to names in chat. BetterDiscord idea by DevilBro.",
       "icon": "rosette",
       "permissions": [
         "ui.patch"
@@ -1128,9 +1128,9 @@
       "id": "custom-status-presets",
       "name": "CustomStatusPresets",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: saved custom statuses as quick picks. BetterDiscord idea.",
+      "description": "Saved custom statuses. Send /status name to set one.",
       "icon": "person.crop.circle.badge.checkmark",
       "permissions": [
         "ui.patch"
@@ -1140,9 +1140,9 @@
       "id": "personal-pins",
       "name": "PersonalPins",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: pin messages locally, just for you. BetterDiscord idea by DevilBro.",
+      "description": "Pin messages locally with /pin. /pins or gear lists them.",
       "icon": "pin",
       "permissions": [
         "ui.patch"
@@ -1152,9 +1152,9 @@
       "id": "server-hider",
       "name": "ServerHider",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: hide servers from your server list. BetterDiscord idea by DevilBro.",
+      "description": "Partial: hide servers from your server list by name or ID. BetterDiscord idea by DevilBro.",
       "icon": "eye.slash.fill",
       "permissions": [
         "ui.patch"
@@ -1190,7 +1190,7 @@
       "tier": 2,
       "status": "partial",
       "source": "cordz",
-      "description": "Partial: hides gift, GIF, sticker and app buttons in the chat bar. BetterDiscord idea by Farcrada.",
+      "description": "Partial: hides gift, GIF, sticker and app buttons in the chat bar.",
       "icon": "eye.slash.circle",
       "permissions": [
         "ui.patch"
@@ -1200,9 +1200,9 @@
       "id": "better-nsfw-tag",
       "name": "BetterNsfwTag",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro.",
+      "description": "Partial: NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro.",
       "icon": "exclamationmark.triangle",
       "permissions": [
         "ui.patch"
@@ -1212,9 +1212,9 @@
       "id": "edit-channels",
       "name": "EditChannels",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: rename channels locally with your own rules. BetterDiscord idea by DevilBro.",
+      "description": "Partial: rename channels locally with your own rules. BetterDiscord idea by DevilBro.",
       "icon": "pencil",
       "permissions": [
         "ui.patch"
@@ -1224,9 +1224,9 @@
       "id": "edit-roles",
       "name": "EditRoles",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: rename roles locally with your own rules. BetterDiscord idea by DevilBro.",
+      "description": "Partial: rename roles locally with your own rules. BetterDiscord idea by DevilBro.",
       "icon": "person.badge.key",
       "permissions": [
         "ui.patch"
@@ -1236,9 +1236,9 @@
       "id": "hide-embed-link",
       "name": "HideEmbedLink",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: hides bare link labels under embeds. BetterDiscord idea by Dastan.",
+      "description": "Partial: embeds on bare-link messages are suppressed locally. BetterDiscord idea by Dastan.",
       "icon": "link.badge.minus",
       "permissions": [
         "ui.patch"
@@ -1248,9 +1248,9 @@
       "id": "game-activity-toggle",
       "name": "GameActivityToggle",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: quick toggle for game activity status. Needs a presence setting hook. BetterDiscord idea by DevilBro.",
+      "description": "Partial: game activity is stripped from your presence. BetterDiscord idea by DevilBro.",
       "icon": "gamecontroller",
       "permissions": [
         "ui.patch"
@@ -1260,9 +1260,9 @@
       "id": "read-all-notifications-button",
       "name": "ReadAllNotificationsButton",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: mark everything read in one tap. Needs Discord acknowledgement state. BetterDiscord idea by DevilBro.",
+      "description": "Send /readall to mark cached channels read.",
       "icon": "checkmark.circle",
       "permissions": [
         "ui.patch"
@@ -1272,9 +1272,9 @@
       "id": "online-friend-count",
       "name": "OnlineFriendCount",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: online friend counter in the server list. Needs a reliable online count source. BetterDiscord idea by Zerthox.",
+      "description": "Online friends count and names. Gear or /onlinefriends.",
       "icon": "person.2",
       "permissions": [
         "ui.patch"
@@ -1284,9 +1284,9 @@
       "id": "server-counter",
       "name": "ServerCounter",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: count of servers in your server list. Needs a reliable list count. BetterDiscord idea by DevilBro.",
+      "description": "How many servers you are in, with names. Gear or /servers.",
       "icon": "server.rack",
       "permissions": [
         "ui.patch"
@@ -1296,9 +1296,9 @@
       "id": "channel-tabs",
       "name": "ChannelTabs",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: browser-style channel tabs. Desktop navigation feature with no phone equivalent yet. BetterDiscord idea by samfundev.",
+      "description": "Partial: recent-channel tab bar over chat. BetterDiscord idea by samfundev.",
       "icon": "rectangle.split.3x1",
       "permissions": [
         "ui.patch"
@@ -1308,9 +1308,9 @@
       "id": "favorite-media",
       "name": "FavoriteMedia",
       "tier": 2,
-      "status": "coming",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Coming: favourite GIFs and media into a picker. Needs local storage plus picker UI. BetterDiscord idea by Dastan.",
+      "description": "Send /favmedia with a link to save it. /favmedia lists and inserts.",
       "icon": "heart",
       "permissions": [
         "ui.patch"
@@ -1320,9 +1320,9 @@
       "id": "top-role-everywhere",
       "name": "TopRoleEverywhere",
       "tier": 2,
-      "status": "coming",
+      "status": "partial",
       "source": "cordz",
-      "description": "Coming: highest role tag next to names. Needs per-user top role data. BetterDiscord idea by DevilBro.",
+      "description": "Partial: [TopRole] tag next to names in chat. BetterDiscord idea by DevilBro.",
       "icon": "tag",
       "permissions": [
         "ui.patch"
@@ -1332,9 +1332,9 @@
       "id": "image-zoom",
       "name": "ImageZoom",
       "tier": 2,
-      "status": "partial",
+      "status": "implemented",
       "source": "cordz",
-      "description": "Partial: long-press any image for a full-screen zoom viewer.",
+      "description": "Long-press an image, or send /zoom, for a full-screen viewer.",
       "icon": "magnifyingglass.circle",
       "permissions": [
         "ui.dialogs"

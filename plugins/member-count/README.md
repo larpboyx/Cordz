@@ -1,16 +1,16 @@
 # MemberCount
 
-Partial: online, total and in-voice counts for servers.
+Member, online and in-voice counts pill for the current server. Gear shows details.
 
 - Tier: 1
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `person.3`
 - Permissions used: `discord.guilds`, `ui.insert`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
-No gear settings; the toggle is the whole control.
+Gear settings: View counts.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

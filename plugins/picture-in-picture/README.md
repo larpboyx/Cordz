@@ -1,10 +1,10 @@
 # PictureInPicture
 
-Partial: picture in picture for videos.
+Partial: picture in picture when Discord uses a standard video layer.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `pip.enter`
 - Permissions used: `ui.patch`, `media`
 

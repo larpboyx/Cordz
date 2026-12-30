@@ -1,14 +1,14 @@
 # AddAttachments
 
-Coming: long-press your own message to add a file to it.
+Send /addattachment to add a file to your last message.
 
 - Tier: 2
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `paperclip`
 - Permissions used: `discord.messages`, `discord.api`, `files.read`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

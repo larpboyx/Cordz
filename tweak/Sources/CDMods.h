@@ -35,9 +35,20 @@ NSURLRequest *CDModsRewriteRequest(NSURLRequest *request);
 void CDModsObserveResponse(NSURLRequest *request, NSData *_Nullable data,
                            NSURLResponse *_Nullable response,
                            NSError *_Nullable error, NSTimeInterval startedAt);
-// WebSocket frame observation (gateway). Returns NO when a frame must be
-// suppressed (silent typing presence guard); YES to let it through.
-BOOL CDModsObserveGatewaySend(NSString *text);
+// Beta 10 data-rewrite engine. Response/gateway payloads are rewritten
+// (mutable JSON, shape-guarded, per-mod try/catch) so mods land in
+// Discord's own rendering instead of label scans. Originals are ingested
+// into the cache before any rewrite, so the cache stays clean.
+NSData *CDModsRewriteResponseData(NSURLRequest *request, NSData *data);
+BOOL CDModsWantsResponseRewrite(NSURLRequest *request);
+// Returns the frame text to deliver (possibly rewritten, or a heartbeat
+// ack {"op":11} when a dispatch must be dropped). Ingests the original.
+NSString *CDModsRewriteGatewayReceive(NSString *text);
+// Returns the frame text to send (presence merges); nil suppresses it.
+NSString *_Nullable CDModsRewriteGatewaySend(NSString *text);
+// YES when an enabled mod needs uncompressed gateway frames / cache data;
+// the network layer drops compress= from the gateway URL then.
+BOOL CDModsNeedsGatewayData(void);
 void CDModsObserveGatewayReceive(NSString *text);
 // Gear-button viewer text for mods with a local viewer (message logger,
 // server info, permissions, hidden channels, relationships). Nil = the

@@ -1,14 +1,14 @@
 # RelationshipNotifier
 
-Partial: notifies you when a friend or server removes you.
+Toast when a friend or server removes you.
 
 - Tier: 1
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `person.crop.circle.badge.minus`
 - Permissions used: `events.gateway`, `ui.toasts`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

@@ -1,14 +1,14 @@
 # HideMedia
 
-Partial: hide attachments and embeds on single messages.
+Send /hidemedia to hide media on the last message, locally. Long-press sheet too.
 
 - Tier: 1
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `photo.slash`
 - Permissions used: `ui.message_actions`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

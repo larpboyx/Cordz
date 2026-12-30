@@ -10,6 +10,20 @@
 // own try/catch: a missing Discord class, label, or view is a silent no-op
 // with a Diagnostics counter, never a crash. Mods default OFF.
 
+// Beta 10 contract with CDMods.m / CDModsUI.m (also declared in
+// CDMods.h / CDModsInternal.h; repeated here so this file stands alone).
+// The rewrite functions ingest the original payload (cache, logger,
+// latency, relationship diffs) and return what Discord should see.
+NS_ASSUME_NONNULL_BEGIN
+NSData *CDModsRewriteResponseData(NSURLRequest *request, NSData *data);
+NSString *CDModsRewriteGatewayReceive(NSString *text);
+// Nil return = suppress this gateway send entirely.
+NSString *_Nullable CDModsRewriteGatewaySend(NSString *text);
+BOOL CDModsNeedsGatewayData(void);
+BOOL CDModsWantsResponseRewrite(NSURLRequest *request);
+void CDModsUIComposerChanged(NSString *text);
+NS_ASSUME_NONNULL_END
+
 static BOOL CDInstalled;
 static BOOL CDSafeMode;
 static NSInteger CDStage;
@@ -109,10 +123,24 @@ static NSString *CDStaffMarkedReady(NSString *text) {
   }
 }
 
-// READY only arrives readable on an uncompressed gateway, so while Staff
-// DevTools is on, drop the compress= query item from gateway sockets.
+// Gateway frames only arrive readable (plain JSON) on an uncompressed
+// gateway, so while Staff DevTools is on or a data-fed mod needs the
+// frames (CDModsNeedsGatewayData), drop the compress= query item from
+// Discord gateway sockets. The socket URL is chosen when Discord
+// connects, so toggling a data mod (like Staff DevTools) needs a
+// relaunch before frames turn readable; already-open sockets are not
+// renegotiated.
 static NSURL *CDGatewayURL(NSURL *url) {
-  if (!CDStaffDevToolsOn() || !url) return url;
+  if (!url || CDSafeMode) return url;
+  NSString *host = url.host.lowercaseString ?: @"";
+  if (![host containsString:@"discord"]) return url;
+  BOOL staff = CDStaffDevToolsOn();
+  BOOL dataMods = NO;
+  if (!staff) {
+    @try { dataMods = CDModsNeedsGatewayData(); }
+    @catch (NSException *e) { dataMods = NO; }
+  }
+  if (!staff && !dataMods) return url;
   NSURLComponents *parts =
       [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
   NSMutableArray *items = [NSMutableArray array];
@@ -123,7 +151,9 @@ static NSURL *CDGatewayURL(NSURL *url) {
   }
   if (!dropped) return url;
   parts.queryItems = items.count ? items : nil;
-  [CDSettings.shared bumpCounter:@"staff-devtools.gatewayUncompressed"];
+  [CDSettings.shared bumpCounter:@"gateway.uncompressed"];
+  if (staff)
+    [CDSettings.shared bumpCounter:@"staff-devtools.gatewayUncompressed"];
   return parts.URL ?: url;
 }
 
@@ -390,7 +420,8 @@ static NSString *CDCensorWords(NSString *text) {
   return result;
 }
 
-static NSString *CDTransformOutgoing(NSString *content) {
+static NSString *CDTransformOutgoing(NSString *content,
+                                     NSString *channelID) {
   NSString *result = content;
   // SilentMessageToggle: a leading /silent is Discord's @silent with a
   // slash. Convert before CustomCommands can claim the name.
@@ -477,7 +508,7 @@ static NSString *CDTransformOutgoing(NSString *content) {
       [CDSettings.shared bumpCounter:@"google-search-replace.fired"];
     }
   }
-  result = CDModsTransformOutgoing(result, nil);
+  result = CDModsTransformOutgoing(result, channelID);
   return result;
 }
 
@@ -546,7 +577,8 @@ static NSString *CDAnonymisedFilename(NSString *name,
 static NSData *CDRewriteJSONBody(NSData *body, BOOL isMessage,
                                  BOOL isAttachmentsSlot,
                                  NSDictionary *filenameMap,
-                                 BOOL countAnonymise) {
+                                 BOOL countAnonymise,
+                                 NSString *channelID) {
   if (!body.length || body.length > 1024 * 1024) return body;
   id parsed = [NSJSONSerialization JSONObjectWithData:body
       options:NSJSONReadingMutableContainers error:nil];
@@ -557,10 +589,56 @@ static NSData *CDRewriteJSONBody(NSData *body, BOOL isMessage,
   if (isMessage) {
     NSString *content = json[@"content"];
     if ([content isKindOfClass:NSString.class]) {
-      NSString *next = CDTransformOutgoing(content);
+      NSString *next = CDTransformOutgoing(content, channelID);
       if (![next isEqualToString:content]) {
         json[@"content"] = next;
         changed = YES;
+        content = next;
+      }
+    }
+    if (CDOn(@"sticker-paste") &&
+        [json[@"sticker_ids"] isKindOfClass:NSArray.class] &&
+        [json[@"sticker_ids"] count]) {
+      // StickerPaste (honest partial): hold the sticker back from the
+      // send and hand it to the composer as [sticker:<id>] text to
+      // paste from the sticker picker. Real content still sends
+      // normally, just without the sticker; an otherwise-empty send
+      // carries a zero-width space so it does not fail as empty
+      // (a faint empty bubble may show). Attachment sends keep their
+      // empty content untouched.
+      NSMutableArray<NSString *> *held = [NSMutableArray array];
+      for (id stickerID in json[@"sticker_ids"]) {
+        if (held.count >= 3) break;
+        NSString *raw = [stickerID isKindOfClass:NSString.class]
+            ? stickerID
+            : ([stickerID isKindOfClass:NSNumber.class]
+                   ? [stickerID stringValue] : nil);
+        NSString *clean = [[raw componentsSeparatedByCharactersInSet:
+            [[NSCharacterSet alphanumericCharacterSet] invertedSet]]
+            componentsJoinedByString:@""];
+        if (clean.length)
+          [held addObject:[NSString stringWithFormat:@"[sticker:%@]",
+                                                     clean]];
+      }
+      if (held.count) {
+        [json removeObjectForKey:@"sticker_ids"];
+        changed = YES;
+        BOOL hasAttachments =
+            [json[@"attachments"] isKindOfClass:NSArray.class] &&
+            [json[@"attachments"] count];
+        if (![content isKindOfClass:NSString.class] || !content.length) {
+          if (!hasAttachments) json[@"content"] = @"\u200B";
+        }
+        [CDSettings.shared bumpCounter:@"sticker-paste.fired"];
+        NSString *composerText = [held componentsJoinedByString:@" "];
+        // After Discord clears the composer for this send, put the
+        // held sticker text in it; the toast says what happened.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                     (int64_t)(0.35 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+          if (!CDSafeMode) CDComposerSetText(composerText);
+        });
+        CDShowToast(@"Sticker held: paste it from the sticker picker");
       }
     }
     if (CDOn(@"no-reply-mention") && json[@"message_reference"]) {
@@ -606,7 +684,8 @@ static NSData *CDRewriteJSONBody(NSData *body, BOOL isMessage,
 // the payload_json part (content transforms + attachment names synced
 // to the anonymised filenames). Latin-1 round-trips arbitrary bytes.
 static NSData *CDRewriteMultipartBody(NSData *body, NSString *contentType,
-                                      BOOL isMessage) {
+                                      BOOL isMessage,
+                                      NSString *channelID) {
   if (!body.length || body.length > 30 * 1024 * 1024) return body;
   NSString *boundary = nil;
   NSRange marker = [contentType rangeOfString:@"boundary="];
@@ -659,7 +738,8 @@ static NSData *CDRewriteMultipartBody(NSData *body, NSString *contentType,
           NSData *jsonData = [jsonText
               dataUsingEncoding:NSISOLatin1StringEncoding];
           NSData *nextJSON = CDRewriteJSONBody(jsonData, YES, NO,
-                                               filenameMap, !anonymised);
+                                               filenameMap, !anonymised,
+                                               channelID);
           if (nextJSON && ![nextJSON isEqualToData:jsonData]) {
             NSString *nextText = [[NSString alloc] initWithData:nextJSON
                 encoding:NSISOLatin1StringEncoding];
@@ -679,14 +759,37 @@ static NSData *CDRewriteMultipartBody(NSData *body, NSString *contentType,
   return [result dataUsingEncoding:NSISOLatin1StringEncoding] ?: body;
 }
 
+// Channel snowflake from .../channels/{id}/messages, shape-guarded:
+// the segment after "channels" must be all digits and followed by
+// "messages". Nil when the URL does not carry one.
+static NSString *CDChannelIDFromMessageURL(NSURL *url) {
+  NSArray<NSString *> *parts = url.pathComponents;
+  for (NSUInteger i = 0; i + 2 < parts.count; i++) {
+    if (![parts[i] isEqualToString:@"channels"] ||
+        ![parts[i + 2] isEqualToString:@"messages"])
+      continue;
+    NSString *candidate = parts[i + 1];
+    if (candidate.length < 5 || candidate.length > 25) return nil;
+    NSCharacterSet *digits = NSCharacterSet.decimalDigitCharacterSet;
+    for (NSUInteger j = 0; j < candidate.length; j++)
+      if (![digits characterIsMember:[candidate characterAtIndex:j]])
+        return nil;
+    return candidate;
+  }
+  return nil;
+}
+
 static NSData *CDRewriteBody(NSURLRequest *request, NSData *body,
                              BOOL isMessage, BOOL isAttachmentsSlot) {
+  NSString *channelID =
+      isMessage ? CDChannelIDFromMessageURL(request.URL) : nil;
   NSString *contentType =
       [[request valueForHTTPHeaderField:@"Content-Type"] lowercaseString]
           ?: @"";
   if ([contentType containsString:@"multipart/form-data"])
-    return CDRewriteMultipartBody(body, contentType, isMessage);
-  return CDRewriteJSONBody(body, isMessage, isAttachmentsSlot, nil, YES);
+    return CDRewriteMultipartBody(body, contentType, isMessage, channelID);
+  return CDRewriteJSONBody(body, isMessage, isAttachmentsSlot, nil, YES,
+                           channelID);
 }
 
 // Body from HTTPBody, or HTTPBodyStream when Content-Length proves it
@@ -736,6 +839,41 @@ static NSObject *CDNetworkLock(void) {
   return lock;
 }
 
+// AlwaysAnimate: animated avatars/decorations carry an a_ hash; ask
+// the CDN for the .gif instead of the still .png/.webp Discord picked.
+// Shape-guarded to avatar/decoration paths on the CDN host only, so
+// icons, banners, emoji, and attachments are never touched. Query
+// (size=) is preserved.
+static NSURLRequest *CDAlwaysAnimateRequest(NSURLRequest *request) {
+  if (!CDOn(@"always-animate")) return request;
+  NSURL *url = request.URL;
+  if (![url.host.lowercaseString isEqualToString:@"cdn.discordapp.com"])
+    return request;
+  NSString *path = url.path ?: @"";
+  if (![path containsString:@"/a_"]) return request;
+  static NSRegularExpression *regex;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    regex = [NSRegularExpression regularExpressionWithPattern:
+        @"^/(?:avatars/[^/]+|guilds/[^/]+/users/[^/]+/avatars|"
+         "avatar-decorations/[^/]+|avatar-decoration-presets)"
+         "/a_[A-Za-z0-9_]+\\.(?:png|webp|jpe?g)$"
+        options:0 error:nil];
+  });
+  if (![regex firstMatchInString:path options:0
+                           range:NSMakeRange(0, path.length)])
+    return request;
+  NSURLComponents *parts =
+      [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+  parts.path = [[path stringByDeletingPathExtension]
+      stringByAppendingPathExtension:@"gif"];
+  if (!parts.URL || [parts.URL isEqual:url]) return request;
+  NSMutableURLRequest *mutable = [request mutableCopy];
+  mutable.URL = parts.URL;
+  [CDSettings.shared bumpCounter:@"always-animate.fired"];
+  return mutable;
+}
+
 // The one request-processing path for both the session swizzles and
 // CDNetworkProtocol. Counts and rewrites a relevant request exactly
 // once (cordz.rewritten), marks whether the response will be wrapped,
@@ -763,7 +901,11 @@ static NSURLRequest *CDProcessRequest(NSURLRequest *request,
         // the protocol's call, nothing to redo here.
         return request;
       }
-      NSURLRequest *next = CDModsRewriteRequest(request);
+      // AlwaysAnimate runs first; a .gif path no longer matches its
+      // own guard, so a second pass (or CDMods doing the same) is a
+      // no-op and never double-counts.
+      NSURLRequest *next =
+          CDModsRewriteRequest(CDAlwaysAnimateRequest(request));
       BOOL isMessage = CDIsMessagePost(next);
       BOOL isAttachments = CDIsAttachmentsPost(next);
       BOOL isMe = CDIsMeGet(next);
@@ -868,7 +1010,19 @@ static CDDataCompletion CDWrapCompletion(NSURLRequest *request,
       @try { CDModsObserveResponse(request, data, response, error, startedAt); }
       @catch (NSException *e) { CDLog(e.reason ?: @"observe failed"); }
     }
+    // Staff-mark first, then the data-mod response rewrite (which
+    // ingested the original above via CDModsObserveResponse). Errors
+    // and empty bodies pass through untouched; a rewrite failure
+    // delivers the staff-marked original, never nothing.
     NSData *delivered = error ? data : CDStaffMarkedMeData(request, data);
+    if (!error && !CDSafeMode && delivered.length) {
+      @try {
+        delivered = CDModsRewriteResponseData(request, delivered)
+            ?: delivered;
+      } @catch (NSException *e) {
+        CDLog(e.reason ?: @"response rewrite failed");
+      }
+    }
     if (handler) handler(delivered, response, error);
   };
 }
@@ -1100,10 +1254,12 @@ static NSURL *CDProcessUploadFile(NSURLRequest *request, NSURL *fileURL,
 // ------------------------------------------------------- CDNetworkProtocol
 //
 // Catches relevant requests the task-creation swizzles did not process:
-// sessions Discord built before/without our hooks seeing creation, and
+// sessions Discord built before/without our hooks seeing creation,
 // delegate-based /users/@me fetches whose response needs staff-marking
-// but has no completion handler to wrap. Forwards on its own session
-// whose configuration has this protocol removed, so it cannot loop;
+// but has no completion handler to wrap, and (beta 10) delegate-based
+// Discord API GETs a data mod wants to response-rewrite. Forwards on
+// its own session whose configuration has this protocol removed, so
+// it cannot loop;
 // cordz.protocolHandled on the forwarded request is the second lock.
 
 static char CDNoProtocolInjectKey;
@@ -1135,6 +1291,19 @@ static char CDNoProtocolInjectKey;
                                        inRequest:request] != nil;
   if (CDIsMeGet(request)) return YES; // rewritten or not: mark response
   if (rewritten) return NO;           // session hook already did the body
+  // Beta 10: delegate-session Discord API GETs (no completion handler
+  // to wrap) whose response a data mod rewrites. GET only, API host
+  // only; rewritten/responseWrapped/protocolHandled already excluded
+  // above, so the completion-wrapper path is never double-delivered.
+  if ((!request.HTTPMethod.length ||
+       [request.HTTPMethod isEqualToString:@"GET"]) &&
+      CDIsDiscordAPIURL(request.URL)) {
+    @try {
+      if (CDModsWantsResponseRewrite(request)) return YES;
+    } @catch (NSException *e) {
+      return NO;
+    }
+  }
   if (!CDIsMessagePost(request) && !CDIsAttachmentsPost(request))
     return NO;
   // A POST with no body in the request is an upload-task body we cannot
@@ -1244,7 +1413,18 @@ didCompleteWithError:(NSError *)error {
       [self.client URLProtocol:self didFailWithError:error];
     } else {
       if (!self.flushed) {
+        // Staff-mark, then data-mod rewrite, same order as the
+        // completion wrapper. A flushed (over-cap) response was
+        // already passed through unrewritten chunk by chunk.
         NSData *data = CDStaffMarkedMeData(self.forwardRequest, self.buffer);
+        if (!CDSafeMode && data.length) {
+          @try {
+            data = CDModsRewriteResponseData(self.forwardRequest, data)
+                ?: data;
+          } @catch (NSException *e) {
+            CDLog(e.reason ?: @"protocol response rewrite failed");
+          }
+        }
         if (data.length) [self.client URLProtocol:self didLoadData:data];
       }
       [self.client URLProtocolDidFinishLoading:self];
@@ -1307,10 +1487,29 @@ didCompleteWithError:(NSError *)error {
 @implementation NSURLSessionWebSocketTask (Cordz)
 - (void)cd_sendMessage:(NSURLSessionWebSocketMessage *)message
      completionHandler:(void (^)(NSError *))handler {
-  if (!CDSafeMode && message.string &&
-      !CDModsObserveGatewaySend(message.string)) {
-    if (handler) handler(nil);
-    return;
+  // Beta 10: the send rewrite ingests the original frame (presence
+  // merge/strip, silent-typing guard) and returns what to actually
+  // send; nil suppresses the frame and reports success to Discord.
+  // Binary frames pass untouched. A rewrite failure fails open and
+  // sends the original, never drops Discord's frame by accident.
+  if (!CDSafeMode && message.string) {
+    NSString *rewritten = message.string;
+    BOOL suppress = NO;
+    @try {
+      rewritten = CDModsRewriteGatewaySend(message.string);
+      suppress = rewritten == nil;
+    } @catch (NSException *e) {
+      CDLog(e.reason ?: @"gateway send rewrite failed");
+      rewritten = message.string;
+      suppress = NO;
+    }
+    if (suppress) {
+      if (handler) handler(nil);
+      return;
+    }
+    if (![rewritten isEqualToString:message.string])
+      message = [[NSURLSessionWebSocketMessage alloc]
+          initWithString:rewritten];
   }
   [self cd_sendMessage:message completionHandler:handler];
 }
@@ -1319,12 +1518,45 @@ didCompleteWithError:(NSError *)error {
   [self cd_receiveMessageWithCompletionHandler:
       ^(NSURLSessionWebSocketMessage *message, NSError *error) {
     NSURLSessionWebSocketMessage *delivered = message;
-    if (!CDSafeMode && message.string) {
-      CDModsObserveGatewayReceive(message.string);
-      NSString *marked = CDStaffMarkedReady(message.string);
-      if (![marked isEqualToString:message.string])
-        delivered = [[NSURLSessionWebSocketMessage alloc]
-            initWithString:marked];
+    if (!CDSafeMode && message && !error) {
+      @try {
+        if (message.string) {
+          // Rewrite ingests the original, staff-mark runs on the
+          // result, Discord only ever sees the final text.
+          NSString *rewritten =
+              CDModsRewriteGatewayReceive(message.string)
+                  ?: message.string;
+          NSString *marked = CDStaffMarkedReady(rewritten);
+          if (![marked isEqualToString:message.string])
+            delivered = [[NSURLSessionWebSocketMessage alloc]
+                initWithString:marked];
+        } else if (message.data.length) {
+          // Binary frame: only touch it when it is plain UTF-8 JSON
+          // (compressed/ETF frames fail the decode or the brace
+          // check and pass through byte-identical). Deliver as a
+          // string message only when the rewrite changed something.
+          [CDSettings.shared bumpCounter:@"gateway.binaryFrames"];
+          if (message.data.length <= 16 * 1024 * 1024) {
+            NSString *text = [[NSString alloc]
+                initWithData:message.data
+                    encoding:NSUTF8StringEncoding];
+            NSString *trimmed = [text
+                stringByTrimmingCharactersInSet:
+                    NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if ([trimmed hasPrefix:@"{"]) {
+              NSString *rewritten =
+                  CDModsRewriteGatewayReceive(text) ?: text;
+              NSString *marked = CDStaffMarkedReady(rewritten);
+              if (![marked isEqualToString:text])
+                delivered = [[NSURLSessionWebSocketMessage alloc]
+                    initWithString:marked];
+            }
+          }
+        }
+      } @catch (NSException *e) {
+        CDLog(e.reason ?: @"gateway receive rewrite failed");
+        delivered = message;
+      }
     }
     if (handler) handler(delivered, error);
   }];
@@ -2264,6 +2496,43 @@ static void CDScanApply(void) {
             [CDSettings.shared bumpCounter:@"no-pending-count.fired"];
           }
       }
+      if (noPending && view.accessibilityLabel.length &&
+          ![view.accessibilityIdentifier hasPrefix:@"cordz."]) {
+        // Phoenix rows expose no badgeValue; the pending count rides
+        // in the accessibility label ("Friend requests, 3") with a
+        // small numeric badge label as a direct subview. Hide only
+        // that badge, only when it really is a bare count, and count
+        // only an actual clear.
+        NSString *a11y = view.accessibilityLabel.lowercaseString;
+        if (([a11y containsString:@"friend request"] ||
+             [a11y containsString:@"message request"]) &&
+            [a11y rangeOfCharacterFromSet:
+                NSCharacterSet.decimalDigitCharacterSet].location
+                != NSNotFound) {
+          for (UIView *sub in view.subviews) {
+            if (sub.hidden ||
+                ![sub isKindOfClass:UILabel.class] ||
+                sub.bounds.size.width > 32 ||
+                sub.bounds.size.height > 32)
+              continue;
+            NSString *badge = [((UILabel *)sub).text
+                stringByTrimmingCharactersInSet:
+                    NSCharacterSet.whitespaceCharacterSet];
+            if (!badge.length || badge.length > 4) continue;
+            BOOL numeric = YES;
+            for (NSUInteger i = 0; i < badge.length; i++) {
+              unichar c = [badge characterAtIndex:i];
+              if (![[NSCharacterSet decimalDigitCharacterSet]
+                        characterIsMember:c] && c != '+')
+                numeric = NO;
+            }
+            if (!numeric) continue;
+            sub.hidden = YES;
+            sub.tag = 0xC04E1;
+            [CDSettings.shared bumpCounter:@"no-pending-count.fired"];
+          }
+        }
+      }
       if (hideDisabled && view.alpha > 0 && view.alpha < 0.6 &&
           view.bounds.size.width >= 24 && view.bounds.size.width <= 64 &&
           view.bounds.size.height >= 24 && view.bounds.size.height <= 64 &&
@@ -2275,15 +2544,36 @@ static void CDScanApply(void) {
         view.tag = 0xC04DE;
         [CDSettings.shared bumpCounter:@"hide-disabled-emojis.fired"];
       }
-      if (hideChatIcons && [view isKindOfClass:UIButton.class] &&
-          !view.hidden) {
-        NSString *a11y = view.accessibilityLabel.lowercaseString ?: @"";
-        if ([a11y containsString:@"gift"] || [a11y containsString:@"gif"] ||
-            [a11y containsString:@"sticker"] ||
-            [a11y containsString:@"apps"]) {
-          view.hidden = YES;
-          view.tag = 0xC04DF;
-          [CDSettings.shared bumpCounter:@"hide-chat-icons.fired"];
+      if (hideChatIcons && !view.hidden &&
+          ![view.accessibilityIdentifier hasPrefix:@"cordz."]) {
+        // Composer icon buttons may be plain Phoenix views, not
+        // UIButtons, and carry no visible label text: match on the
+        // accessibility label (gift/gif/sticker/apps), falling back
+        // to a button title. Non-button matches must look like a
+        // button (button trait, icon-sized) so a container whose
+        // label aggregates its children is never hidden whole.
+        BOOL isButton = [view isKindOfClass:UIButton.class];
+        BOOL buttonLike = isButton ||
+            ((view.accessibilityTraits & UIAccessibilityTraitButton) &&
+             view.bounds.size.width >= 16 &&
+             view.bounds.size.width <= 80 &&
+             view.bounds.size.height >= 16 &&
+             view.bounds.size.height <= 80);
+        if (buttonLike) {
+          NSString *a11y =
+              view.accessibilityLabel.lowercaseString ?: @"";
+          if (!a11y.length && isButton)
+            a11y = [((UIButton *)view)
+                        titleForState:UIControlStateNormal]
+                       .lowercaseString ?: @"";
+          if ([a11y containsString:@"gift"] ||
+              [a11y containsString:@"gif"] ||
+              [a11y containsString:@"sticker"] ||
+              [a11y containsString:@"apps"]) {
+            view.hidden = YES;
+            view.tag = 0xC04DF;
+            [CDSettings.shared bumpCounter:@"hide-chat-icons.fired"];
+          }
         }
       }
       if ([view isKindOfClass:UILabel.class]) {
@@ -3161,13 +3451,28 @@ static void CDPictureInPictureScan(void) {
   CDWalkViews(window, 0, ^(UIView *view) {
     if ([view.layer isKindOfClass:AVPlayerLayer.class]) {
       AVPlayerLayer *layer = (AVPlayerLayer *)view.layer;
-      if (layer.player && AVPictureInPictureController.isPictureInPictureSupported) {
+      // A player existing is enough: create the controller even when
+      // nothing is playing yet, so inline PiP is armed before play.
+      // Counter only on actual controller creation, not re-arms.
+      if (layer.player &&
+          AVPictureInPictureController.isPictureInPictureSupported) {
         static AVPictureInPictureController *controller;
-        if (!controller || controller.playerLayer != layer) {
-          controller = [[AVPictureInPictureController alloc]
-              initWithPlayerLayer:layer];
-          controller.canStartPictureInPictureAutomaticallyFromInline = YES;
-          [CDSettings.shared bumpCounter:@"picture-in-picture.fired"];
+        @try {
+          if (!controller || controller.playerLayer != layer) {
+            controller = [[AVPictureInPictureController alloc]
+                initWithPlayerLayer:layer];
+            if (controller) {
+              controller.canStartPictureInPictureAutomaticallyFromInline =
+                  YES;
+              [CDSettings.shared bumpCounter:@"picture-in-picture.fired"];
+            }
+          } else if (!controller
+                          .canStartPictureInPictureAutomaticallyFromInline) {
+            controller.canStartPictureInPictureAutomaticallyFromInline =
+                YES;
+          }
+        } @catch (NSException *e) {
+          CDLog(e.reason ?: @"picture in picture failed");
         }
       }
     }
@@ -3288,14 +3593,30 @@ void CDFeaturesInstall(void) {
       addObserverForName:UITextViewTextDidChangeNotification object:nil
                    queue:NSOperationQueue.mainQueue
               usingBlock:^(NSNotification *note) {
-    if ([note.object isKindOfClass:UITextView.class])
+    if ([note.object isKindOfClass:UITextView.class]) {
       CDUpdateCounter(note.object);
+      // PreviewMessage pill + favorites bar refresh live as the
+      // composer text changes (CDModsUI gates on its mods).
+      if (!CDSafeMode) {
+        @try {
+          CDModsUIComposerChanged(((UITextView *)note.object).text ?: @"");
+        } @catch (NSException *e) {
+          CDLog(e.reason ?: @"composer change failed");
+        }
+      }
+    }
   }];
   [[NSNotificationCenter defaultCenter]
       addObserverForName:UIKeyboardWillHideNotification object:nil
                    queue:NSOperationQueue.mainQueue
               usingBlock:^(__unused NSNotification *note) {
     CDCounterLabel.hidden = YES;
+    if (!CDSafeMode) {
+      @try { CDModsUIComposerChanged(@""); }
+      @catch (NSException *e) {
+        CDLog(e.reason ?: @"composer change failed");
+      }
+    }
   }];
   // Beta 8: no periodic timer. Foregrounding re-applies everything;
   // viewDidAppear and menu close cover the rest (see
@@ -3371,6 +3692,18 @@ NSString *CDFeaturesDiagnostics(void) {
        @"counters; needs relaunch after toggling)\n",
        [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"]
            ? @"ON" : @"off"];
+  BOOL gatewayDataMods = NO;
+  if (!CDSafeMode) {
+    @try { gatewayDataMods = CDModsNeedsGatewayData(); }
+    @catch (NSException *e) { gatewayDataMods = NO; }
+  }
+  [out appendFormat:@"Gateway data mods: %@ (uncompressed=%@ "
+       @"binaryFrames=%@; toggling a data mod needs a relaunch for "
+       @"the socket to drop compression)\n",
+       CDSafeMode ? @"paused by safe mode"
+                  : (gatewayDataMods ? @"ON" : @"off"),
+       netCounters[@"gateway.uncompressed"] ?: @0,
+       netCounters[@"gateway.binaryFrames"] ?: @0];
   [out appendFormat:@"Settings entry last state: %@\n",
        CDSettingsMissReason ?: @"unknown"];
   [out appendFormat:@"Mods: %lu working, %lu partial, %lu coming (of %lu)\n",

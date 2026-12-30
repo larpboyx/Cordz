@@ -1,16 +1,16 @@
 # CustomStatusPresets
 
-Coming: saved custom statuses as quick picks. BetterDiscord idea.
+Saved custom statuses. Send /status name to set one.
 
 - Tier: 2
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `person.crop.circle.badge.checkmark`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
-No gear settings; the toggle is the whole control.
+Gear settings: Presets: one name=status text per line.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

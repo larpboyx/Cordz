@@ -3,7 +3,7 @@
 id = "uncompressed-images"
 name = "UncompressedImages"
 description = "Media links you send use the CDN host, so previews stay sharp. BetterDiscord idea by Knew."
-version = "1.0.0-beta.9"
+version = "1.0.0-beta.10"
 tier = 2
 status = "implemented"
 icon = "photo"

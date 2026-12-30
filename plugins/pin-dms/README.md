@@ -1,14 +1,14 @@
 # PinDMs
 
-Partial: pin private channels to the top of your DM list.
+Pinned DM bar. Tap it to open a pinned DM. /pindm username pins.
 
 - Tier: 1
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `pin`
 - Permissions used: `storage`, `ui.patch`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Pinned usernames, one per line.
 

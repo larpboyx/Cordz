@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "typing-tweaks"
 name = "TypingTweaks"
-description = "Coming: avatars and role colours in the typing indicator."
-version = "1.0.0-beta.9"
+description = "Pill showing who is typing in the current channel."
+version = "1.0.0-beta.10"
 tier = 1
-status = "coming"
+status = "implemented"
 icon = "ellipsis.bubble"
 built_in = true
 permissions = ["ui.patch"]

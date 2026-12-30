@@ -1,16 +1,16 @@
 # ServerHider
 
-Coming: hide servers from your server list. BetterDiscord idea by DevilBro.
+Partial: hide servers from your server list by name or ID. BetterDiscord idea by DevilBro.
 
 - Tier: 2
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: partial
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `eye.slash.fill`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
-No gear settings; the toggle is the whole control.
+Gear settings: Servers to hide, one name or ID per line.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

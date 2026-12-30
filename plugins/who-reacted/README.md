@@ -1,16 +1,16 @@
 # WhoReacted
 
-Coming: renders the avatars of users who reacted to a message.
+Toast naming who reacted. Gear shows recent reactors.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `heart.circle`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
-No gear settings; the toggle is the whole control.
+Gear settings: View reactors.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

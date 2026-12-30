@@ -27,8 +27,11 @@
 - **Never fake a feature.** Statuses: implemented = works by
   construction on a real hook (send path, own UI, theme engine);
   partial = real code, unreliable surface/data, card says Partial;
-  coming = cannot fire today (e.g. UILabel-text scans on Phoenix),
-  toggle disabled. Beta.8 audit: 16/35/58 of 109. Unsupported
+  coming = cannot fire today, toggle disabled. Beta.8 audit:
+  16/35/58 of 109; beta.10 data-rewrite/command/overlay pass:
+  64/44/1 (only VolumeBooster coming, iOS volume cap). Data-fed
+  mods need the gateway uncompressed (compress= dropped when a
+  data mod is on; one relaunch after enabling). Unsupported
   astral.* APIs are named in Diagnostics, never silent.
 - **Stability over breadth.** Constructor arms safe mode, then installs
   ONLY the early network layer (beta.8: send mods must hook before

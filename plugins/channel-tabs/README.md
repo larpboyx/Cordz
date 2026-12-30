@@ -1,16 +1,16 @@
 # ChannelTabs
 
-Coming: browser-style channel tabs. Desktop navigation feature with no phone equivalent yet. BetterDiscord idea by samfundev.
+Partial: recent-channel tab bar over chat. BetterDiscord idea by samfundev.
 
 - Tier: 2
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: partial
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `rectangle.split.3x1`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
-No gear settings; the toggle is the whole control.
+Gear settings: Recent channels.
 
 This is a catalog package for a mod built into Cordz itself, generated
 from the canonical catalog in `tweak/Sources/CDData.m` by

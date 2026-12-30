@@ -1,14 +1,14 @@
 # UnsuppressEmbeds
 
-Partial: bring back suppressed embeds.
+Suppressed embeds are shown again in your client.
 
 - Tier: 1
-- Status: partial
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `rectangle.on.rectangle`
 - Permissions used: `ui.patch`
 
-Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

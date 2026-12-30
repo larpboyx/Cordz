@@ -1,14 +1,14 @@
 # LoadingQuotes
 
-Coming: your own quotes on Discord's loading screen.
+Your quote pill when Discord comes to the front.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: implemented
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `quote.bubble`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: One quote per line.
 

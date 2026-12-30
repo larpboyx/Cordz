@@ -1,10 +1,10 @@
 # AlwaysTrust
 
-Partial: skips the untrusted domain / suspicious file popup.
+Partial: auto-taps through untrusted-domain popups when the button is found.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `checkmark.shield`
 - Permissions used: `ui.patch`
 

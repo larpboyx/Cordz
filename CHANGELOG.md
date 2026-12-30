@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.0.0-beta.10
+
+- Coming Soon plugins made to work where an honest path exists, and
+  Partial plugins hardened. New honest counts: 64 implemented /
+  44 partial / 1 coming of 109. Only VolumeBooster stays Coming
+  (iOS caps app volume at the system maximum).
+- New surfaces: HTTP response JSON rewriting (completion wrapper +
+  protocol for Discord API GETs) and gateway frame rewriting, with
+  the gateway uncompressed when a data mod is on (same compress=
+  drop as Staff DevTools; one relaunch after enabling data mods).
+  Discord renders rewritten data natively: blocked messages filtered,
+  spoilers revealed, NSFW attachments spoiler-blurred, embeds
+  unsuppressed, channel/role names renamed, author tags in chat
+  ([owner]/[admin]/badges/top role/platform/in voice/pronouns),
+  role colours via injected coloured roles.
+- Own-surface equivalents, described on each card: typing pill and
+  other-channel typing toast, who-reacted toast + gear, call timer
+  overlay, loading quote pill, and commands (/pin, /pins, /reviews,
+  /savevoice, /cloneemoji, /copyemoji, /mention, /status, /readall,
+  /search, /favmedia, /onlinefriends, /servers, /avatar, /zoom,
+  /perms, /connections, /usrbg, /roles, /pindm, /hidemedia).
+  SplitLargeMessages sends a real queue of chunks. Gear viewers for
+  folders, role members, online friends, server count, reactors,
+  personal pins, favourite media, recent channels.
+- Presence mods (CustomRPC, MusicRichPresence, custom status
+  presets, game activity strip) merge into Discord's own gateway
+  presence frames instead of fighting them.
+- Every mod defaults OFF, safe mode pauses all of it, counters bump
+  only on actual fire so Diagnostics proves each mod. Static checks
+  only; device proof is the CircleCI build + screenshot.
+
 ## 1.0.0-beta.9
 
 - Cordz pages open inside Discord Settings like normal settings

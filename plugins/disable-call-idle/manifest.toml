@@ -2,8 +2,8 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "disable-call-idle"
 name = "DisableCallIdle"
-description = "Partial: dismisses DM call idle/AFK prompts automatically."
-version = "1.0.0-beta.9"
+description = "Partial: dismisses DM call idle prompts when the button is found."
+version = "1.0.0-beta.10"
 tier = 2
 status = "partial"
 icon = "phone.connection"

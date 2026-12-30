@@ -4,11 +4,11 @@ Send silent messages with the @silent prefix.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `bell.badge.slash`
 - Permissions used: `discord.messages`
 
-Implemented in Cordz 1.0.0-beta.9. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.10. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Always silent, or only with /silent.
 

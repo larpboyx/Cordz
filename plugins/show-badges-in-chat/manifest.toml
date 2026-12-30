@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "show-badges-in-chat"
 name = "ShowBadgesInChat"
-description = "Coming: profile badges next to names in chat. Needs per-user badge flags. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.9"
+description = "Partial: real profile badges as text tags next to names in chat. BetterDiscord idea by DevilBro."
+version = "1.0.0-beta.10"
 tier = 2
-status = "coming"
+status = "partial"
 icon = "rosette"
 built_in = true
 permissions = ["ui.patch"]

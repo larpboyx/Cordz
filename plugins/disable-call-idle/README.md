@@ -1,10 +1,10 @@
 # DisableCallIdle
 
-Partial: dismisses DM call idle/AFK prompts automatically.
+Partial: dismisses DM call idle prompts when the button is found.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `phone.connection`
 - Permissions used: `ui.patch`
 

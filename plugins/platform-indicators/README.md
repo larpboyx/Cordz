@@ -1,14 +1,14 @@
 # PlatformIndicators
 
-Coming: desktop, mobile and web indicators on users.
+Partial: [desktop/mobile/web] next to names in chat.
 
 - Tier: 1
-- Status: coming
-- Version: 1.0.0-beta.9
+- Status: partial
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `iphone.and.arrow.forward`
 - Permissions used: `ui.patch`
 
-Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 No gear settings; the toggle is the whole control.
 

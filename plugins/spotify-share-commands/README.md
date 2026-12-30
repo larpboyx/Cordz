@@ -1,10 +1,10 @@
 # SpotifyShareCommands
 
-Partial: send /track, /album or /artist to share Now Playing.
+Partial: send /track, /album or /artist to share system Now Playing.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.9
+- Version: 1.0.0-beta.10
 - Icon: SF Symbol `music.note.list`
 - Permissions used: `discord.messages`
 
