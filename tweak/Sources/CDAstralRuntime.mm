@@ -17,11 +17,12 @@
 
 #if defined(CORDZ_HAS_PLUTO) && !defined(CORDZ_NO_PLUTO)
 #define CD_PLUTO 1
-extern "C" {
+// Pluto headers manage their own linkage (LUA_API carries extern "C" in
+// C++); wrapping them in extern "C" breaks the <string>/<string_view>
+// includes and the pluto_pushstring std::string overloads in lua.h.
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
-}
 
 // Empty stand-ins for the Pluto libraries excluded from the build, so
 // linit.cpp links. The runtime never opens them.
@@ -36,6 +37,11 @@ LUAMOD_API int luaopen_wasm(lua_State *L) { lua_newtable(L); return 1; }
 #else
 #define CD_PLUTO 0
 #endif
+
+// Defined at the bottom of this file in both the Pluto and no-Pluto
+// branches; declared here for CDRuntimeStartPlugin, which stops any
+// already-running copy before starting.
+void CDRuntimeStopPlugin(NSString *pluginID);
 
 static NSMutableDictionary<NSString *, id> *CDRunning;
 static NSMutableArray<NSString *> *CDUnsupported;
@@ -234,7 +240,7 @@ static int CDLuaMessageAction(lua_State *L) {
   }
   id spec = lua_type(L, 1) == LUA_TTABLE ? CDReadValue(L, 1) : nil;
   NSString *label = [spec isKindOfClass:NSDictionary.class]
-      ? (spec[@"label"] ?: spec[@"name"]) : @(lua_tostring(L, 1) ?: @"Action");
+      ? (spec[@"label"] ?: spec[@"name"]) : @(lua_tostring(L, 1) ?: "Action");
   if (!CDMessageActions) CDMessageActions = [NSMutableArray array];
   NSString *entry = [NSString stringWithFormat:@"%@ (%@)", label,
                      ctx.plugin.name];
@@ -868,7 +874,7 @@ static int CDLuaBase64Encode(lua_State *L) {
 static int CDLuaBase64Decode(lua_State *L) {
   NSString *text = CDLuaString(L, 1) ?: @"";
   NSData *data = [[NSData alloc] initWithBase64EncodedString:text options:0];
-  if (data) lua_pushlstring(L, data.bytes, data.length);
+  if (data) lua_pushlstring(L, (const char *)data.bytes, data.length);
   else lua_pushnil(L);
   return 1;
 }
@@ -1801,9 +1807,9 @@ static int CDLuaMessagesHook(lua_State *L) {
   lua_getfield(L, 1, "send");
   int sendRef = CDRefFunction(L, -1);
   lua_pop(L, 1);
-  CDAddMessageHook(ctx.plugin.pluginID,
-      sendRef == LUA_NOREF ? nil
-          : ^NSString *(NSString *content, NSString *channelID) {
+  NSString *(^sendHook)(NSString *, NSString *) = nil;
+  if (sendRef != LUA_NOREF)
+    sendHook = ^NSString *(NSString *content, NSString *channelID) {
         if (!ctx.state || ctx.stopped) return nil;
         lua_rawgeti(ctx.state, LUA_REGISTRYINDEX, sendRef);
         CDPushValue(ctx.state, @{@"content" : content ?: @"",
@@ -1819,9 +1825,10 @@ static int CDLuaMessagesHook(lua_State *L) {
         if ([result isKindOfClass:NSDictionary.class])
           return result[@"content"];
         return nil;
-      },
-      receiveRef == LUA_NOREF ? nil
-          : ^(NSDictionary *message, NSString *channelID) {
+      };
+  void (^receiveHook)(NSDictionary *, NSString *) = nil;
+  if (receiveRef != LUA_NOREF)
+    receiveHook = ^(NSDictionary *message, NSString *channelID) {
         if (!ctx.state || ctx.stopped) return;
         lua_rawgeti(ctx.state, LUA_REGISTRYINDEX, receiveRef);
         CDPushValue(ctx.state, message ?: @{});
@@ -1829,7 +1836,8 @@ static int CDLuaMessagesHook(lua_State *L) {
                                  @"history" : @NO});
         if (lua_pcall(ctx.state, 2, 0, 0) != LUA_OK)
           lua_pop(ctx.state, 1);
-      });
+      };
+  CDAddMessageHook(ctx.plugin.pluginID, sendHook, receiveHook);
   return 0;
 }
 static int CDLuaMessagesTransform(lua_State *L) {
@@ -1942,7 +1950,7 @@ static int CDLuaFilesRead(lua_State *L) {
   NSString *name = (CDLuaString(L, 1) ?: @"").lastPathComponent;
   NSData *data = [NSData dataWithContentsOfFile:
       [CDPluginFilesDir(ctx) stringByAppendingPathComponent:name]];
-  if (data) lua_pushlstring(L, data.bytes, data.length);
+  if (data) lua_pushlstring(L, (const char *)data.bytes, data.length);
   else lua_pushnil(L);
   return 1;
 }
@@ -2002,7 +2010,7 @@ static int CDLuaSecrets(lua_State *L) {
                                           &result);
     if (status == errSecSuccess && result) {
       NSData *data = (__bridge_transfer NSData *)result;
-      lua_pushlstring(L, data.bytes, data.length);
+      lua_pushlstring(L, (const char *)data.bytes, data.length);
     } else lua_pushnil(L);
     return 1;
   }

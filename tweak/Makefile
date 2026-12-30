@@ -42,7 +42,10 @@ SOUP_EXCLUDE := Process.cpp ProcessHandle.cpp SharedLibrary.cpp Server.cpp \
 	netConnectTask.cpp netStatus.cpp
 PLUTO_FILES += $(filter-out $(addprefix $(SOUP_DIR)/,$(SOUP_EXCLUDE)), \
 	$(wildcard $(SOUP_DIR)/*.cpp))
-PLUTO_CFLAGS := -DCORDZ_HAS_PLUTO=1 -I$(PLUTO_DIR) -std=c++17
+# -std=c++17 lives only in Cordz_CCFLAGS below: PLUTO_CFLAGS flows into
+# Cordz_CFLAGS, which also compiles the pure Objective-C .m files, and
+# clang rejects a C++ standard flag there.
+PLUTO_CFLAGS := -DCORDZ_HAS_PLUTO=1 -I$(PLUTO_DIR)
 endif
 
 Cordz_FILES := $(shell find Sources -name '*.m' -o -name '*.mm' -o -name '*.x' | sort) $(PLUTO_FILES)
