@@ -732,6 +732,428 @@ static UIWindow *CDKeyWindow(void) {
   return nil;
 }
 
+// ------------------------------------------------------------ theme engine
+// Astral-style theming, original Cordz implementation: Discord's own dark
+// palette is remapped to the selected theme palette everywhere it appears.
+// Two paths feed the same mapping: setter interception (new views Discord
+// colors after the theme is on) and a hierarchy walk (views already on
+// screen, Phoenix surfaces included). Originals are recorded per view so
+// the Discord theme restores them exactly. Saturated non-blurple colors
+// (role colors, green/red states, user content) are never touched, and
+// image/avatar/media views are skipped. Safe mode pauses the engine.
+
+static BOOL CDThemeActive;
+static BOOL CDThemeApplying;
+static NSDictionary<NSString *, UIColor *> *CDThemePalette;
+static NSMutableDictionary<NSString *, UIColor *> *CDThemeCache;
+static NSMapTable<UIView *, NSMutableDictionary *> *CDThemeOriginals;
+static NSInteger CDThemeRecoloredCount;
+static BOOL CDThemeWalkScheduled;
+
+static void CDThemeRefreshState(void) {
+  BOOL active = !CDSafeMode && CDOn(@"client-theme") &&
+      ![CDSettings.shared.themeName isEqualToString:@"Discord"];
+  if (active) {
+    CDThemePalette = CDSettings.shared.themePalette;
+    if (!CDThemeCache) CDThemeCache = [NSMutableDictionary dictionary];
+    [CDThemeCache removeAllObjects];
+  }
+  CDThemeActive = active;
+}
+
+static BOOL CDThemeInMenu(UIView *view) {
+  for (UIView *v = view; v; v = v.superview)
+    if ([v.accessibilityIdentifier isEqualToString:@"cordz.menu"])
+      return YES;
+  return NO;
+}
+
+static BOOL CDThemeSkipView(UIView *view) {
+  if ([view isKindOfClass:UIImageView.class]) return YES;
+  NSString *name = NSStringFromClass(view.class);
+  for (NSString *part in @[ @"Image", @"Avatar", @"Media", @"Video",
+                            @"Sticker", @"Emoji", @"Photo" ])
+    if ([name containsString:part]) return YES;
+  return view.layer.contents != nil &&
+      ![view isKindOfClass:UIButton.class] &&
+      ![view isKindOfClass:UILabel.class];
+}
+
+// role: 0 background, 1 text, 2 tint/icon, 3 border
+static UIColor *CDThemeMapColor(UIColor *color, NSInteger role) {
+  if (!color || !CDThemeActive) return nil;
+  CGFloat r, g, b, a;
+  if (![color getRed:&r green:&g blue:&b alpha:&a] || a < 0.05) return nil;
+  NSString *key = [NSString stringWithFormat:@"%ld-%02x%02x%02x-%02x",
+      (long)role, (int)(r * 255), (int)(g * 255), (int)(b * 255),
+      (int)(a * 255)];
+  UIColor *cached = CDThemeCache[key];
+  if (cached) return cached == (id)NSNull.null ? nil : cached;
+  UIColor *mapped = nil;
+  CGFloat hi = MAX(r, MAX(g, b)), lo = MIN(r, MIN(g, b));
+  CGFloat sat = hi - lo;
+  CGFloat lum = (r + g + b) / 3.0;
+  NSDictionary *pal = CDThemePalette;
+  BOOL blurple = b > 0.65 && b > r + 0.22 && g > 0.25 && g < 0.60;
+  BOOL linkBlue = b > 0.75 && r < 0.15 && g > 0.45 && g < 0.80;
+  if (blurple || linkBlue) {
+    mapped = [pal[@"accent"] colorWithAlphaComponent:a];
+  } else if (sat < 0.09) {
+    // Discord's neutral dark scale, bucketed by lightness.
+    if (role == 0) {
+      if (lum < 0.075)
+        mapped = [pal[@"bg"] colorWithAlphaComponent:a];
+      else if (lum < 0.145)
+        mapped = [pal[@"bg"] colorWithAlphaComponent:a];
+      else if (lum < 0.23)
+        mapped = [pal[@"card"] colorWithAlphaComponent:a];
+      else if (lum < 0.34)
+        mapped = [pal[@"elevated"] colorWithAlphaComponent:a];
+      else if (lum < 0.48)
+        mapped = [pal[@"elevated"] colorWithAlphaComponent:a];
+    } else if (role == 1) {
+      if (lum > 0.72)
+        mapped = [pal[@"text"] colorWithAlphaComponent:a];
+      else if (lum > 0.38)
+        mapped = [pal[@"muted"] colorWithAlphaComponent:a];
+    } else if (role == 2) {
+      if (lum > 0.60)
+        mapped = [pal[@"text"] colorWithAlphaComponent:a];
+      else if (lum > 0.20)
+        mapped = [pal[@"muted"] colorWithAlphaComponent:a];
+    } else {
+      if (lum > 0.10 && lum < 0.55)
+        mapped = [pal[@"elevated"] colorWithAlphaComponent:a];
+    }
+  }
+  CDThemeCache[key] = mapped ?: (id)NSNull.null;
+  return mapped;
+}
+
+static NSMutableDictionary *CDThemeRecord(UIView *view) {
+  if (!CDThemeOriginals)
+    CDThemeOriginals = [NSMapTable weakToStrongObjectsMapTable];
+  NSMutableDictionary *record = [CDThemeOriginals objectForKey:view];
+  if (!record) {
+    record = [NSMutableDictionary dictionary];
+    [CDThemeOriginals setObject:record forKey:view];
+  }
+  return record;
+}
+
+// Record the original once (or refresh it when Discord sets a new color
+// through an intercepted setter), then return the themed replacement.
+static UIColor *CDThemeSwap(UIView *view, NSString *slot, UIColor *original,
+                            NSInteger role, BOOL refresh) {
+  UIColor *mapped = CDThemeMapColor(original, role);
+  if (!mapped || [mapped isEqual:original]) return nil;
+  NSMutableDictionary *record = CDThemeRecord(view);
+  if (refresh || !record[slot])
+    record[slot] = original ?: (id)NSNull.null;
+  return mapped;
+}
+
+static NSAttributedString *CDThemeMapAttributed(UIView *view,
+                                                NSAttributedString *text,
+                                                BOOL refresh) {
+  if (!text.length) return nil;
+  __block BOOL changed = NO;
+  NSMutableAttributedString *next = [text mutableCopy];
+  [text enumerateAttribute:NSForegroundColorAttributeName
+                   inRange:NSMakeRange(0, text.length)
+                   options:0
+                usingBlock:^(id value, NSRange range, BOOL *stop) {
+    if (![value isKindOfClass:UIColor.class]) return;
+    UIColor *mapped = CDThemeMapColor(value, 1);
+    if (mapped) {
+      [next addAttribute:NSForegroundColorAttributeName value:mapped
+                   range:range];
+      changed = YES;
+    }
+  }];
+  if (!changed) return nil;
+  NSMutableDictionary *record = CDThemeRecord(view);
+  if (refresh || !record[@"attributed"])
+    record[@"attributed"] = text;
+  return next;
+}
+
+static NSInteger CDThemeRecolorView(UIView *view) {
+  NSInteger changed = 0;
+  if (CDThemeSkipView(view)) {
+    // Template icons still follow the theme; photos never do.
+    if ([view isKindOfClass:UIImageView.class]) {
+      UIImageView *image = (UIImageView *)view;
+      if (image.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+        UIColor *mapped =
+            CDThemeSwap(view, @"tint", view.tintColor, 2, NO);
+        if (mapped) { view.tintColor = mapped; changed++; }
+      }
+    }
+    return changed;
+  }
+  UIColor *mapped = CDThemeSwap(view, @"bg", view.backgroundColor, 0, NO);
+  if (mapped) { view.backgroundColor = mapped; changed++; }
+  mapped = CDThemeSwap(view, @"tint", view.tintColor, 2, NO);
+  if (mapped) { view.tintColor = mapped; changed++; }
+  if (view.layer.backgroundColor) {
+    UIColor *layerColor =
+        [UIColor colorWithCGColor:view.layer.backgroundColor];
+    mapped = CDThemeSwap(view, @"layerBg", layerColor, 0, NO);
+    if (mapped) { view.layer.backgroundColor = mapped.CGColor; changed++; }
+  }
+  if (view.layer.borderColor && view.layer.borderWidth > 0) {
+    UIColor *border = [UIColor colorWithCGColor:view.layer.borderColor];
+    mapped = CDThemeSwap(view, @"layerBorder", border, 3, NO);
+    if (mapped) { view.layer.borderColor = mapped.CGColor; changed++; }
+  }
+  if ([view.layer isKindOfClass:CAGradientLayer.class]) {
+    CAGradientLayer *gradient = (CAGradientLayer *)view.layer;
+    NSMutableArray *colors = [NSMutableArray array];
+    BOOL gradientChanged = NO;
+    for (id stop in gradient.colors ?: @[]) {
+      UIColor *stopColor = [UIColor colorWithCGColor:(CGColorRef)stop];
+      UIColor *stopMapped = CDThemeMapColor(stopColor, 0);
+      [colors addObject:(id)(stopMapped ?: stopColor).CGColor];
+      if (stopMapped) gradientChanged = YES;
+    }
+    if (gradientChanged) {
+      NSMutableDictionary *record = CDThemeRecord(view);
+      if (!record[@"gradient"]) record[@"gradient"] = gradient.colors;
+      gradient.colors = colors;
+      changed++;
+    }
+  }
+  if ([view isKindOfClass:UILabel.class]) {
+    UILabel *label = (UILabel *)view;
+    NSAttributedString *attributed =
+        CDThemeMapAttributed(view, label.attributedText, NO);
+    if (attributed) { label.attributedText = attributed; changed++; }
+    mapped = CDThemeSwap(view, @"text", label.textColor, 1, NO);
+    if (mapped) { label.textColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UIButton.class]) {
+    UIButton *button = (UIButton *)view;
+    mapped = CDThemeSwap(view, @"title",
+        [button titleColorForState:UIControlStateNormal], 1, NO);
+    if (mapped) {
+      [button setTitleColor:mapped forState:UIControlStateNormal];
+      changed++;
+    }
+  }
+  if ([view isKindOfClass:UITextField.class]) {
+    UITextField *field = (UITextField *)view;
+    mapped = CDThemeSwap(view, @"text", field.textColor, 1, NO);
+    if (mapped) { field.textColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UITextView.class]) {
+    UITextView *textView = (UITextView *)view;
+    mapped = CDThemeSwap(view, @"text", textView.textColor, 1, NO);
+    if (mapped) { textView.textColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UISwitch.class]) {
+    UISwitch *toggle = (UISwitch *)view;
+    mapped = CDThemeSwap(view, @"switchOn", toggle.onTintColor, 2, NO);
+    if (!mapped && toggle.onTintColor == nil) {
+      // Default switch green is system-drawn; tint it with the accent.
+      NSMutableDictionary *record = CDThemeRecord(view);
+      if (!record[@"switchOn"]) record[@"switchOn"] = NSNull.null;
+      mapped = CDThemePalette[@"accent"];
+    }
+    if (mapped) { toggle.onTintColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UISlider.class]) {
+    UISlider *slider = (UISlider *)view;
+    mapped = CDThemeSwap(view, @"slider", slider.minimumTrackTintColor, 2, NO);
+    if (mapped) { slider.minimumTrackTintColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UITabBar.class]) {
+    UITabBar *bar = (UITabBar *)view;
+    mapped = CDThemeSwap(view, @"barTint", bar.barTintColor, 0, NO);
+    if (mapped) { bar.barTintColor = mapped; changed++; }
+    mapped = CDThemeSwap(view, @"barUnselected",
+                         bar.unselectedItemTintColor, 2, NO);
+    if (mapped) { bar.unselectedItemTintColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UINavigationBar.class]) {
+    UINavigationBar *bar = (UINavigationBar *)view;
+    mapped = CDThemeSwap(view, @"barTint", bar.barTintColor, 0, NO);
+    if (mapped) { bar.barTintColor = mapped; changed++; }
+  }
+  if ([view isKindOfClass:UISearchBar.class]) {
+    UISearchBar *bar = (UISearchBar *)view;
+    mapped = CDThemeSwap(view, @"barTint", bar.barTintColor, 0, NO);
+    if (mapped) { bar.barTintColor = mapped; changed++; }
+  }
+  return changed;
+}
+
+static void CDThemeWalk(UIView *view, NSInteger depth, NSInteger *budget,
+                        NSInteger *changed) {
+  if (!view || depth > 24 || *budget <= 0) return;
+  (*budget)--;
+  if ([view.accessibilityIdentifier isEqualToString:@"cordz.menu"]) return;
+  *changed += CDThemeRecolorView(view);
+  for (UIView *sub in [view.subviews copy])
+    CDThemeWalk(sub, depth + 1, budget, changed);
+}
+
+static void CDThemeRestoreAll(void) {
+  if (!CDThemeOriginals) return;
+  CDThemeApplying = YES;
+  @try {
+    for (UIView *view in [[CDThemeOriginals keyEnumerator] allObjects]) {
+      NSDictionary *record = [CDThemeOriginals objectForKey:view];
+      for (NSString *slot in record) {
+        id original = record[slot];
+        UIColor *color =
+            original == NSNull.null ? nil : (UIColor *)original;
+        if ([slot isEqualToString:@"bg"]) view.backgroundColor = color;
+        else if ([slot isEqualToString:@"tint"]) view.tintColor = color;
+        else if ([slot isEqualToString:@"layerBg"])
+          view.layer.backgroundColor = color.CGColor;
+        else if ([slot isEqualToString:@"layerBorder"])
+          view.layer.borderColor = color.CGColor;
+        else if ([slot isEqualToString:@"gradient"] &&
+                 [view.layer isKindOfClass:CAGradientLayer.class])
+          ((CAGradientLayer *)view.layer).colors =
+              original == NSNull.null ? nil : original;
+        else if ([slot isEqualToString:@"attributed"] &&
+                 [view isKindOfClass:UILabel.class])
+          ((UILabel *)view).attributedText =
+              original == NSNull.null ? nil : original;
+        else if ([slot isEqualToString:@"text"]) {
+          if ([view isKindOfClass:UILabel.class])
+            ((UILabel *)view).textColor = color;
+          else if ([view isKindOfClass:UITextField.class])
+            ((UITextField *)view).textColor = color;
+          else if ([view isKindOfClass:UITextView.class])
+            ((UITextView *)view).textColor = color;
+        } else if ([slot isEqualToString:@"title"] &&
+                   [view isKindOfClass:UIButton.class])
+          [(UIButton *)view setTitleColor:color
+                                 forState:UIControlStateNormal];
+        else if ([slot isEqualToString:@"switchOn"] &&
+                 [view isKindOfClass:UISwitch.class])
+          ((UISwitch *)view).onTintColor = color;
+        else if ([slot isEqualToString:@"slider"] &&
+                 [view isKindOfClass:UISlider.class])
+          ((UISlider *)view).minimumTrackTintColor = color;
+        else if ([slot isEqualToString:@"barTint"]) {
+          if ([view isKindOfClass:UITabBar.class])
+            ((UITabBar *)view).barTintColor = color;
+          else if ([view isKindOfClass:UINavigationBar.class])
+            ((UINavigationBar *)view).barTintColor = color;
+          else if ([view isKindOfClass:UISearchBar.class])
+            ((UISearchBar *)view).barTintColor = color;
+        } else if ([slot isEqualToString:@"barUnselected"] &&
+                   [view isKindOfClass:UITabBar.class])
+          ((UITabBar *)view).unselectedItemTintColor = color;
+      }
+    }
+  } @catch (NSException *e) {
+    CDLog([NSString stringWithFormat:@"theme restore failed: %@", e.reason]);
+  }
+  [CDThemeOriginals removeAllObjects];
+  CDThemeRecoloredCount = 0;
+  CDThemeApplying = NO;
+}
+
+static void CDThemeApplyAll(void) {
+  CDThemeRefreshState();
+  if (!CDThemeActive) {
+    CDThemeRestoreAll();
+    return;
+  }
+  @try {
+    CDThemeApplying = YES;
+    NSInteger changed = 0;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+      if (![scene isKindOfClass:UIWindowScene.class]) continue;
+      for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+        if (window.hidden) continue;
+        NSInteger budget = 4000;
+        CDThemeWalk(window, 0, &budget, &changed);
+        window.tintColor = CDThemePalette[@"accent"];
+      }
+    }
+    CDThemeRecoloredCount = changed;
+    CDThemeApplying = NO;
+  } @catch (NSException *e) {
+    CDThemeApplying = NO;
+    CDLog([NSString stringWithFormat:@"theme apply failed: %@", e.reason]);
+  }
+}
+
+static void CDScheduleThemeWalk(void) {
+  if (!CDThemeActive || CDThemeWalkScheduled || CDThemeApplying) return;
+  CDThemeWalkScheduled = YES;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+    CDThemeWalkScheduled = NO;
+    CDThemeApplyAll();
+  });
+}
+
+// Setter interception: colors Discord sets after the theme turns on are
+// remapped on the way in; the original is recorded for exact restore.
+@interface UIView (CordzTheme)
+- (void)cd_setBackgroundColor:(UIColor *)color;
+- (void)cd_setTintColor:(UIColor *)color;
+@end
+@implementation UIView (CordzTheme)
+- (void)cd_setBackgroundColor:(UIColor *)color {
+  if (CDThemeActive && !CDThemeApplying && !CDThemeInMenu(self) &&
+      !CDThemeSkipView(self)) {
+    UIColor *mapped = CDThemeSwap(self, @"bg", color, 0, YES);
+    if (mapped) { [self cd_setBackgroundColor:mapped]; return; }
+  }
+  [self cd_setBackgroundColor:color];
+}
+- (void)cd_setTintColor:(UIColor *)color {
+  if (CDThemeActive && !CDThemeApplying && !CDThemeInMenu(self)) {
+    UIColor *mapped = CDThemeSwap(self, @"tint", color, 2, YES);
+    if (mapped) { [self cd_setTintColor:mapped]; return; }
+  }
+  [self cd_setTintColor:color];
+}
+@end
+
+@interface UILabel (CordzTheme)
+- (void)cd_setTextColor:(UIColor *)color;
+- (void)cd_setAttributedText:(NSAttributedString *)text;
+@end
+@implementation UILabel (CordzTheme)
+- (void)cd_setTextColor:(UIColor *)color {
+  if (CDThemeActive && !CDThemeApplying && !CDThemeInMenu(self)) {
+    UIColor *mapped = CDThemeSwap(self, @"text", color, 1, YES);
+    if (mapped) { [self cd_setTextColor:mapped]; return; }
+  }
+  [self cd_setTextColor:color];
+}
+- (void)cd_setAttributedText:(NSAttributedString *)text {
+  if (CDThemeActive && !CDThemeApplying && !CDThemeInMenu(self)) {
+    NSAttributedString *mapped = CDThemeMapAttributed(self, text, YES);
+    if (mapped) { [self cd_setAttributedText:mapped]; return; }
+  }
+  [self cd_setAttributedText:text];
+}
+@end
+
+@interface UIButton (CordzTheme)
+- (void)cd_setTitleColor:(UIColor *)color forState:(UIControlState)state;
+@end
+@implementation UIButton (CordzTheme)
+- (void)cd_setTitleColor:(UIColor *)color forState:(UIControlState)state {
+  if (CDThemeActive && !CDThemeApplying && state == UIControlStateNormal &&
+      !CDThemeInMenu(self)) {
+    UIColor *mapped = CDThemeSwap(self, @"title", color, 1, YES);
+    if (mapped) { [self cd_setTitleColor:mapped forState:state]; return; }
+  }
+  [self cd_setTitleColor:color forState:state];
+}
+@end
+
 static NSDictionary<NSString *, NSString *> *CDParseRenameRules(
     NSString *rules) {
   // EditChannels/EditRoles gear: one old=new per line, exact label match.
@@ -754,7 +1176,6 @@ static void CDScanApply(void) {
   if (CDSafeMode || CDMenuOpen) return;
   UIWindow *window = CDKeyWindow();
   if (!window) return;
-  BOOL theme = CDOn(@"client-theme");
   BOOL noPending = CDOn(@"no-pending-count");
   BOOL noTyping = CDOn(@"no-typing-animation");
   BOOL quotes = CDOn(@"loading-quotes");
@@ -765,12 +1186,11 @@ static void CDScanApply(void) {
   BOOL editChannels = CDOn(@"edit-channels");
   BOOL editRoles = CDOn(@"edit-roles");
   BOOL hideEmbedLink = CDOn(@"hide-embed-link");
-  if (!theme && !noPending && !noTyping && !quotes && !hideDisabled &&
+  if (!noPending && !noTyping && !quotes && !hideDisabled &&
       !chatNames && !hideChatIcons && !nsfwTag && !editChannels &&
       !editRoles && !hideEmbedLink)
     return;
   @try {
-    if (theme) window.tintColor = CDSettings.shared.accentColor;
     NSArray<NSString *> *quoteLines =
         [[CDSettings.shared stringForKey:@"cordz.mod.loading-quotes.rules"]
             componentsSeparatedByString:@"\n"];
@@ -918,6 +1338,7 @@ static void CDScheduleSettingsScan(void) {
   // Cheap: coalesced + throttled inside the scan. Layout is when Phoenix
   // rows actually appear, long before the next timer tick.
   CDScheduleSettingsScan();
+  CDScheduleThemeWalk();
 }
 @end
 
@@ -929,6 +1350,7 @@ static void CDScheduleSettingsScan(void) {
 - (void)cd_viewDidAppear:(BOOL)animated {
   [self cd_viewDidAppear:animated];
   CDScheduleSettingsScan();
+  CDScheduleThemeWalk();
 }
 @end
 
@@ -1680,6 +2102,19 @@ void CDFeaturesInstall(void) {
                           @selector(presentViewController:animated:completion:),
                           @selector(cd_presentViewController:animated:completion:));
     CDHookState[@"phoenixGate"] = @(gate);
+    BOOL themeHooks =
+        CDSwizzle(UIView.class, @selector(setBackgroundColor:),
+                  @selector(cd_setBackgroundColor:)) &&
+        CDSwizzle(UIView.class, @selector(setTintColor:),
+                  @selector(cd_setTintColor:)) &&
+        CDSwizzle(UILabel.class, @selector(setTextColor:),
+                  @selector(cd_setTextColor:)) &&
+        CDSwizzle(UILabel.class, @selector(setAttributedText:),
+                  @selector(cd_setAttributedText:)) &&
+        CDSwizzle(UIButton.class, @selector(setTitleColor:forState:),
+                  @selector(cd_setTitleColor:forState:));
+    CDHookState[@"theme"] = @(themeHooks);
+    CDThemeApplyAll();
     CDModsInstall();
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
            net, shake, CDSafeMode]);
@@ -1706,12 +2141,14 @@ void CDFeaturesInstall(void) {
     CDScanApply();
     CDSettingsEntryScan();
     CDPhoenixGateScan();
+    if (CDThemeActive) CDThemeApplyAll();
     CDPictureInPictureScan();
     if (!CDMenuOpen) CDModsApply();
   }];
 }
 
 void CDFeaturesApply(void) {
+  CDThemeApplyAll();
   CDScanApply();
   CDLastSettingsScan = 0;
   CDSettingsEntryScan();
@@ -1732,6 +2169,11 @@ NSString *CDFeaturesDiagnostics(void) {
   [out appendFormat:@"Phoenix gate dismissals this launch: %ld "
        @"(phoenix-gate.dismissed in counters)\n",
        (long)CDPhoenixGateDismissals];
+  [out appendFormat:@"Theme: %@ (%@, recolored %ld views last walk)\n",
+       CDSettings.shared.themeName,
+       CDSafeMode ? @"paused by safe mode"
+           : (CDThemeActive ? @"active" : @"off"),
+       (long)CDThemeRecoloredCount];
   [out appendFormat:@"Staff DevTools: %@ (meMarked/readyMarked in "
        @"counters; needs relaunch after toggling)\n",
        [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"]

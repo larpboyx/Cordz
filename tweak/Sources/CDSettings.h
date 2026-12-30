@@ -33,8 +33,13 @@ extern NSString *const CDVersion;
 - (UIColor *)accentColor;
 - (UIColor *)backgroundColor;
 - (UIColor *)cardColor;
+// Full palette for the theme engine: accent, bg, card, elevated, text,
+// muted. Derived from the theme row so every theme recolors the whole
+// client, not just the accent.
+- (NSDictionary<NSString *, UIColor *> *)themePalette;
 + (UIColor *)colorFromHex:(NSString *)hex;
-+ (NSArray<NSArray<NSString *> *> *)themes; // [name, accentHex, bgHex]
+// [name, accentHex, bgHex, cardHex, credit]; "Discord" = default, off.
++ (NSArray<NSArray<NSString *> *> *)themes;
 
 // Diagnostics counters (cordz.diag.*), screenshot-able, local only.
 - (void)bumpCounter:(NSString *)name;

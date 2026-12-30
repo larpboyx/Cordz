@@ -43,6 +43,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 - (void)viewDidLoad {
   [super viewDidLoad];
+  self.view.accessibilityIdentifier = @"cordz.menu";
   self.view.backgroundColor = CDScreenColor();
   UILabel *hint = [UILabel new];
   hint.text = self.hint;
@@ -88,6 +89,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 @implementation CDInfoViewController
 - (void)viewDidLoad {
   [super viewDidLoad];
+  self.view.accessibilityIdentifier = @"cordz.menu";
   self.view.backgroundColor = CDScreenColor();
   UITextView *text = [UITextView new];
   text.text = self.bodyText;
@@ -145,6 +147,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 - (void)viewDidLoad {
   [super viewDidLoad];
+  self.view.accessibilityIdentifier = @"cordz.menu";
   self.view.backgroundColor = CDScreenColor();
   self.scrollView = [UIScrollView new];
   self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -227,14 +230,14 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 
 - (UIView *)comingPill {
-  UILabel *pill = [self label:@"Coming" size:11 weight:UIFontWeightBold
+  UILabel *pill = [self label:@"Coming" size:10.5 weight:UIFontWeightBold
                         color:UIColor.whiteColor];
   pill.textAlignment = NSTextAlignmentCenter;
   pill.backgroundColor = CDBlurpleColor();
-  pill.layer.cornerRadius = 11;
+  pill.layer.cornerRadius = 10;
   pill.clipsToBounds = YES;
-  [pill.widthAnchor constraintGreaterThanOrEqualToConstant:62].active = YES;
-  [pill.heightAnchor constraintEqualToConstant:22].active = YES;
+  [pill.widthAnchor constraintEqualToConstant:58].active = YES;
+  [pill.heightAnchor constraintEqualToConstant:20].active = YES;
   return pill;
 }
 
@@ -314,20 +317,38 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   UIStackView *texts = [UIStackView new];
   texts.axis = UILayoutConstraintAxisVertical;
   texts.spacing = 2;
-  [texts addArrangedSubview:[self label:title size:16.5
-                                 weight:UIFontWeightRegular
-                                  color:UIColor.whiteColor]];
-  if (sub.length)
-    [texts addArrangedSubview:[self label:sub size:13.5
-                                   weight:UIFontWeightRegular
-                                    color:CDMutedColor()]];
+  UILabel *titleLabel = [self label:title size:16.5
+                             weight:UIFontWeightRegular
+                              color:UIColor.whiteColor];
+  titleLabel.numberOfLines = 1;
+  titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+  [texts addArrangedSubview:titleLabel];
+  if (sub.length) {
+    UILabel *subLabel = [self label:sub size:13.5
+                             weight:UIFontWeightRegular
+                              color:CDMutedColor()];
+    subLabel.numberOfLines = 2;
+    subLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    [texts addArrangedSubview:subLabel];
+  }
+  [texts setContentHuggingPriority:UILayoutPriorityDefaultLow
+                           forAxis:UILayoutConstraintAxisHorizontal];
+  [texts setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                         forAxis:UILayoutConstraintAxisHorizontal];
   [inner addArrangedSubview:texts];
   if (value.length)
     [inner addArrangedSubview:[self label:value size:15
                                    weight:UIFontWeightRegular
                                     color:CDMutedColor()]];
-  if (coming) [inner addArrangedSubview:[self comingPill]];
-  if (accessory) {
+  if (coming) {
+    // Coming rows: small pill only, never a disabled switch beside it.
+    UIView *pill = [self comingPill];
+    [pill setContentHuggingPriority:UILayoutPriorityRequired
+                            forAxis:UILayoutConstraintAxisHorizontal];
+    [inner addArrangedSubview:pill];
+  } else if (accessory) {
+    [accessory setContentHuggingPriority:UILayoutPriorityRequired
+                                 forAxis:UILayoutConstraintAxisHorizontal];
     accessory.userInteractionEnabled = [accessory isKindOfClass:UIButton.class];
     [inner addArrangedSubview:accessory];
   } else if (action && !coming) {
@@ -1322,8 +1343,13 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       [UIFont systemFontOfSize:14 weight:UIFontWeightBold];
   button.accessibilityIdentifier = identifier;
   button.enabled = !applied;
-  [button.widthAnchor constraintGreaterThanOrEqualToConstant:78].active = YES;
+  // Fixed compact width, right-aligned: never stretches with name length.
+  [button.widthAnchor constraintEqualToConstant:96].active = YES;
   [button.heightAnchor constraintEqualToConstant:36].active = YES;
+  [button setContentHuggingPriority:UILayoutPriorityRequired
+                            forAxis:UILayoutConstraintAxisHorizontal];
+  [button setContentCompressionResistancePriority:UILayoutPriorityRequired
+                                          forAxis:UILayoutConstraintAxisHorizontal];
   if (action)
     [button addTarget:self action:action
         forControlEvents:UIControlEventTouchUpInside];
@@ -1334,7 +1360,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   NSString *name = sender.accessibilityIdentifier;
   if ([name hasPrefix:@"theme:"]) name = [name substringFromIndex:6];
   CDSettings.shared.themeName = name;
-  [CDSettings.shared setModEnabled:YES forID:@"client-theme"];
+  [CDSettings.shared setModEnabled:![name isEqualToString:@"Discord"]
+                             forID:@"client-theme"];
   CDFeaturesApply();
   CDShowToast([NSString stringWithFormat:@"%@ applied", name]);
   [self rebuild];
@@ -1365,8 +1392,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [self.stack addArrangedSubview:[self cardWithRows:@[
       [self rowIcon:@"paintpalette"
               title:[NSString stringWithFormat:@"%@ packs", self.designChip]
-                sub:@"Coming in a later beta. Imported astral packs will "
-                    @"land here with Apply / Applied, like themes."
+                sub:@"Coming in a later beta, with Apply / Applied like themes."
               value:nil accessory:nil action:nil identifier:nil
              coming:YES cordzSection:NO],
     ]]];
@@ -1412,14 +1438,14 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   applied.backgroundColor = CDBlurpleColor();
   applied.layer.cornerRadius = 12;
   applied.clipsToBounds = YES;
-  [applied.widthAnchor constraintGreaterThanOrEqualToConstant:70].active = YES;
+  [applied.widthAnchor constraintEqualToConstant:76].active = YES;
   [applied.heightAnchor constraintEqualToConstant:24].active = YES;
   [themeTop addArrangedSubview:applied];
   [themeInner addArrangedSubview:themeTop];
   [themeInner addArrangedSubview:
       [self label:[NSString stringWithFormat:
-          @"%@. Themes recolour Cordz right away and tint Discord "
-          @"surfaces where the ClientTheme mod can reach them.", credit]
+          @"%@. Recolours all of Discord right away. "
+          @"Pick Discord to restore the original.", credit]
              size:14.5 weight:UIFontWeightRegular
             color:CDMutedColor()]];
   [self.stack addArrangedSubview:themeCard];
@@ -1432,27 +1458,23 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       sub:nil value:nil accessory:nil action:@selector(designComing:)
       identifier:@"Import Theme" coming:YES cordzSection:NO]];
   [rows addObject:[self rowIcon:@"sun.max" title:@"Day and Night Themes"
-      sub:@"Remembers the theme you pick by day (7:00 to 19:00) and at "
-          @"night, and switches between them."
+      sub:@"Switches between your day and night themes."
       value:nil accessory:[self toggleOn:NO enabled:NO identifier:nil]
       action:nil identifier:nil coming:YES cordzSection:NO]];
   [rows addObject:[self rowIcon:@"iphone" title:@"Follow Light and Dark Mode"
-      sub:@"With Day and Night Themes on, uses the day theme in light "
-          @"mode and the night theme in dark mode."
+      sub:@"Day theme in light mode, night theme in dark mode."
       value:nil accessory:[self toggleOn:NO enabled:NO identifier:nil]
       action:nil identifier:nil coming:YES cordzSection:NO]];
   [rows addObject:[self rowIcon:@"sunrise" title:@"Follow Sunrise and Sunset"
-      sub:@"With Day and Night Themes on, switches at sunrise and sunset "
-          @"where your time zone is."
+      sub:@"Switches at sunrise and sunset in your time zone."
       value:nil accessory:[self toggleOn:NO enabled:NO identifier:nil]
       action:nil identifier:nil coming:YES cordzSection:NO]];
   [rows addObject:[self rowIcon:@"drop" title:@"Liquid Glass"
-      sub:@"Draws the tab bar, voice controls and sheets with Apple's "
-          @"glass instead of a flat colour or blur."
+      sub:@"Apple glass for the tab bar, voice controls and sheets."
       value:nil accessory:[self toggleOn:NO enabled:NO identifier:nil]
       action:nil identifier:nil coming:YES cordzSection:NO]];
   [rows addObject:[self rowIcon:@"wand.and.stars" title:@"Your Changes"
-      sub:@"Hide, resize or recolor parts of Discord without an addon."
+      sub:@"Hide, resize or recolor parts of Discord."
       value:nil accessory:nil action:@selector(designComing:)
       identifier:@"Your Changes" coming:YES cordzSection:NO]];
   [self.stack addArrangedSubview:[self cardWithRows:rows]];
@@ -1464,9 +1486,11 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     BOOL isApplied = [current isEqualToString:theme[0]];
     UIView *swatch = [UIView new];
     swatch.backgroundColor = [CDSettings colorFromHex:theme[1]];
-    swatch.layer.cornerRadius = 8;
-    [swatch.widthAnchor constraintEqualToConstant:28].active = YES;
-    [swatch.heightAnchor constraintEqualToConstant:28].active = YES;
+    swatch.layer.cornerRadius = 10;
+    [swatch.widthAnchor constraintEqualToConstant:40].active = YES;
+    [swatch.heightAnchor constraintEqualToConstant:40].active = YES;
+    [swatch setContentHuggingPriority:UILayoutPriorityRequired
+                              forAxis:UILayoutConstraintAxisHorizontal];
     // Theme rows carry the theme colour swatch instead of an icon.
     UIStackView *rowInner = [UIStackView new];
     rowInner.axis = UILayoutConstraintAxisHorizontal;
@@ -1476,23 +1500,34 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     UIView *row = [UIView new];
     [row addSubview:rowInner];
     [NSLayoutConstraint activateConstraints:@[
-      [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:10],
-      [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-10],
+      [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:8],
+      [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-8],
       [rowInner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:16],
       [rowInner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-16],
-      [row.heightAnchor constraintGreaterThanOrEqualToConstant:56],
+      [row.heightAnchor constraintGreaterThanOrEqualToConstant:64],
     ]];
     [rowInner addArrangedSubview:swatch];
     UIStackView *texts = [UIStackView new];
     texts.axis = UILayoutConstraintAxisVertical;
     texts.spacing = 2;
-    [texts addArrangedSubview:[self label:theme[0] size:16.5
-                                   weight:UIFontWeightRegular
-                                    color:UIColor.whiteColor]];
-    if (theme.count > 4)
-      [texts addArrangedSubview:[self label:theme[4] size:13.5
-                                     weight:UIFontWeightRegular
-                                      color:CDMutedColor()]];
+    [texts setContentHuggingPriority:UILayoutPriorityDefaultLow
+                             forAxis:UILayoutConstraintAxisHorizontal];
+    [texts setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                           forAxis:UILayoutConstraintAxisHorizontal];
+    UILabel *nameLabel = [self label:theme[0] size:16.5
+                              weight:UIFontWeightRegular
+                               color:UIColor.whiteColor];
+    nameLabel.numberOfLines = 1;
+    nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    [texts addArrangedSubview:nameLabel];
+    if (theme.count > 4) {
+      UILabel *authorLabel = [self label:theme[4] size:13.5
+                                  weight:UIFontWeightRegular
+                                   color:CDMutedColor()];
+      authorLabel.numberOfLines = 1;
+      authorLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+      [texts addArrangedSubview:authorLabel];
+    }
     [rowInner addArrangedSubview:texts];
     [rowInner addArrangedSubview:
         [self applyButton:isApplied ? @"Applied" : @"Apply"
@@ -1865,6 +1900,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   // Grey polish style, matching Dieu's mockup 1-1: gradient sheet, grabber,
   // centered title, card rows with grey icon tiles, light Continue button.
   UIViewController *sheet = [UIViewController new];
+  sheet.view.accessibilityIdentifier = @"cordz.menu";
   sheet.view.backgroundColor =
       [UIColor colorWithRed:0x15 / 255.0 green:0x15 / 255.0
                        blue:0x17 / 255.0 alpha:1];

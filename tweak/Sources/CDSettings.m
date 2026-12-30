@@ -116,6 +116,8 @@ NSString *const CDVersion = @"1.0.0-beta.7";
 // no CSS or assets copied); credit names the BetterDiscord author.
 + (NSArray<NSArray<NSString *> *> *)themes {
   return @[
+    @[ @"Discord", @"#5865f2", @"#1a1a1e", @"#2c2c32",
+       @"Discord default" ],
     @[ @"Cordz Pink", @"#ff6fb5", @"#0b0b10", @"#17161a", @"Cordz" ],
     @[ @"Discord Blurple", @"#5865f2", @"#0e0f16", @"#171923", @"Cordz" ],
     @[ @"Mint", @"#3ddc97", @"#08110d", @"#101a14", @"Cordz" ],
@@ -191,6 +193,31 @@ NSString *const CDVersion = @"1.0.0-beta.7";
   NSArray<NSString *> *theme = [self currentTheme];
   if (theme.count > 3) return [CDSettings colorFromHex:theme[3]];
   return [UIColor colorWithWhite:1 alpha:0.06];
+}
+
+static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
+  CGFloat ar, ag, ab, aa, br, bg, bb, ba;
+  if (![a getRed:&ar green:&ag blue:&ab alpha:&aa] ||
+      ![b getRed:&br green:&bg blue:&bb alpha:&ba])
+    return a;
+  return [UIColor colorWithRed:ar + (br - ar) * t
+                         green:ag + (bg - ag) * t
+                          blue:ab + (bb - ab) * t
+                         alpha:1];
+}
+
+- (NSDictionary<NSString *, UIColor *> *)themePalette {
+  UIColor *accent = self.accentColor;
+  UIColor *bg = self.backgroundColor;
+  UIColor *card = self.cardColor;
+  // Elevated sits above card, tinted toward the accent; text/muted stay
+  // readable on every shipped palette (all are dark themes).
+  UIColor *elevated = CDBlend(CDBlend(card, UIColor.whiteColor, 0.10),
+                              accent, 0.10);
+  UIColor *text = CDBlend([CDSettings colorFromHex:@"#f2f3f5"], accent, 0.06);
+  UIColor *muted = CDBlend([CDSettings colorFromHex:@"#b5bac1"], accent, 0.10);
+  return @{@"accent" : accent, @"bg" : bg, @"card" : card,
+           @"elevated" : elevated, @"text" : text, @"muted" : muted};
 }
 
 + (UIColor *)colorFromHex:(NSString *)hex {
