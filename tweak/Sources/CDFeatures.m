@@ -1739,6 +1739,11 @@ static NSUInteger CDThemeGeneration;
 static __weak UIView *CDSettingsSectionView;
 static CGFloat CDSettingsSectionHeight(void);
 static void CDLayoutSettingsSection(UIView *section, CGFloat width);
+// Settings-section anchoring state (defined with the insertion code
+// below; declared here so layoutSubviews can re-glue synchronously).
+static __weak UIView *CDShiftParent;
+static __weak UIView *CDShiftAnchorChild;
+static void CDEnforceSettingsShift(UIView *parent, UIView *section);
 
 // Cordz builds its own views off-hierarchy, where the ancestor check
 // cannot see the cordz.menu root yet. Builders bracket construction
@@ -2757,7 +2762,28 @@ static void CDScheduleEventScans(void) {
       self.frame = frame;
       CDLayoutSettingsSection(self, frame.size.width);
       repairingSection = NO;
-      CDScheduleSettingsScan();
+      if (self.superview == CDShiftParent)
+        CDEnforceSettingsShift(CDShiftParent, self);
+      else
+        CDScheduleSettingsScan();
+    }
+    return;
+  }
+  // Phoenix relaid out the container our section lives in: it may
+  // have reset the shifted rows or moved Account Settings (content
+  // above loading in/out). Re-glue NOW, in this layout pass, instead
+  // of waiting for the throttled scan — that lag is what let the
+  // section drift off Account Settings and snap back seconds later.
+  // Scrolling does not lay out the content container, and enforce is
+  // a no-op when everything is already in place, so this never
+  // fights the scroll position.
+  if (self == CDShiftParent && CDSettingsSectionView &&
+      CDSettingsSectionView.superview == self) {
+    static BOOL enforcingShift;
+    if (!enforcingShift) {
+      enforcingShift = YES;
+      CDEnforceSettingsShift(self, CDSettingsSectionView);
+      enforcingShift = NO;
     }
     return;
   }
@@ -2972,19 +2998,36 @@ static UIScrollView *CDScrollAncestor(UIView *view) {
 // Deepest ancestor that looks like the settings list container: several
 // subviews, with content below the Account Settings anchor to shift down.
 static UIView *CDInsertionParent(UIView *anchor, UIWindow *window) {
+  // Prefer the scroll view's content container: it is the stable
+  // content-space parent whose children are the Settings sections,
+  // so the cordz section scrolls with the list and stays glued
+  // above Account Settings. A deeper Phoenix group container gets
+  // relaid out/recycled under us, which is how the section used to
+  // wander. Only use the content container when it really is a
+  // section list (>=3 children, something above the anchor that
+  // must not move, content below to shift); otherwise fall back to
+  // the deepest qualifying ancestor.
+  UIView *fallback = nil;
   for (UIView *ancestor = anchor.superview;
        ancestor && ancestor != window; ancestor = ancestor.superview) {
     if ([ancestor isKindOfClass:UIScrollView.class]) break;
     if (ancestor.subviews.count < 3) continue;
     CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:ancestor];
-    BOOL below = NO;
-    for (UIView *sub in ancestor.subviews)
-      if (sub != anchor && CGRectGetMaxY(sub.frame) >
-                             CGRectGetMidY(anchorFrame) + 20)
+    BOOL below = NO, above = NO;
+    for (UIView *sub in ancestor.subviews) {
+      if (sub == anchor) continue;
+      if (CGRectGetMaxY(sub.frame) > CGRectGetMidY(anchorFrame) + 20)
         below = YES;
-    if (below && ancestor.bounds.size.height > 300) return ancestor;
+      if (CGRectGetMaxY(sub.frame) <= anchorFrame.origin.y + 1)
+        above = YES;
+    }
+    if (!below || ancestor.bounds.size.height <= 300) continue;
+    if (!fallback) fallback = ancestor;
+    if (above &&
+        [ancestor.superview isKindOfClass:UIScrollView.class])
+      return ancestor;
   }
-  return CDScrollAncestor(anchor) ?: anchor.superview;
+  return fallback ?: CDScrollAncestor(anchor) ?: anchor.superview;
 }
 
 // Idempotent insertion bookkeeping. Phoenix relayouts its own views back
@@ -2999,7 +3042,6 @@ static UIView *CDInsertionParent(UIView *anchor, UIWindow *window) {
 // into a different parent can clear every association (the map reset).
 static char CDShiftOrigYKey;
 static NSHashTable<UIView *> *CDShiftedViews;
-static __weak UIView *CDShiftParent;
 static CGFloat CDShiftInsertY;
 static CGFloat CDShiftAmount;
 static CGFloat CDShiftOrigContentHeight;
@@ -3031,6 +3073,11 @@ static BOOL CDShiftAdoptedAlreadyShifted;
 
 static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
   if (!parent || !section) return;
+  // Setting frames below triggers layoutSubviews on the parent,
+  // which calls back here: one pass at a time, it is idempotent.
+  static BOOL enforcing;
+  if (enforcing) return;
+  enforcing = YES;
   if (parent != CDShiftParent) {
     // Section is in this parent but our bookkeeping points elsewhere
     // (Phoenix reparented it, or Settings was rebuilt around it).
@@ -3055,6 +3102,50 @@ static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
     }
   }
   if (CDShiftAmount <= 0) CDShiftAmount = CDSettingsSectionHeight();
+  // Anchor glue: the section's spot is defined by Account Settings,
+  // not by a Y recorded at insert time. Phoenix relayouts reset our
+  // shift, and content above (profile header, banners) loading in
+  // or out moves Account Settings — pinning the section to the old
+  // recorded Y is exactly why it did not stay in the same spot.
+  // Derive insertY from the anchor child's CURRENT position:
+  //  - at origY+amount: stable, nothing to do;
+  //  - at origY: Phoenix reset the shift, re-shift below;
+  //  - anywhere else: Account Settings itself moved; shift every
+  //    recorded original by the same delta so the whole list below
+  //    follows and the section stays directly above it.
+  UIView *anchorChild = CDShiftAnchorChild;
+  if (anchorChild && anchorChild.superview == parent &&
+      anchorChild != section) {
+    NSNumber *anchorOrig = CDShiftOrigY(anchorChild);
+    CGFloat anchorY = anchorChild.frame.origin.y;
+    if (anchorOrig) {
+      CGFloat origY = anchorOrig.doubleValue;
+      CGFloat shiftedY = origY + CDShiftAmount;
+      if (fabs(anchorY - shiftedY) > 0.5 &&
+          fabs(anchorY - origY) > 0.5) {
+        CGFloat newOrigY = anchorY < CDShiftInsertY + CDShiftAmount - 1
+            ? anchorY : anchorY - CDShiftAmount;
+        CGFloat delta = newOrigY - origY;
+        if (fabs(delta) > 0.5) {
+          for (UIView *view in CDShiftedViews.allObjects) {
+            NSNumber *recorded = CDShiftOrigY(view);
+            if (recorded)
+              objc_setAssociatedObject(
+                  view, &CDShiftOrigYKey,
+                  @(recorded.doubleValue + delta),
+                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+          }
+          CDShiftInsertY = newOrigY;
+          if (CDShiftOrigContentHeight > 0)
+            CDShiftOrigContentHeight += delta;
+          if (CDShiftOrigParentHeight > 0)
+            CDShiftOrigParentHeight += delta;
+        }
+      } else {
+        CDShiftInsertY = origY;
+      }
+    }
+  }
   // Repair the section frame itself: full card width against the
   // window, fixed height, at the recorded insert Y. Phoenix
   // relayout/resize/reparent must not move or collapse it.
@@ -3120,6 +3211,7 @@ static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
       parent.frame = frame;
     }
   }
+  enforcing = NO;
 }
 
 static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
@@ -3129,6 +3221,10 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   if (existing && existing.superview == parent) {
     // Already in place. Phoenix may have relaid out over us: re-enforce
     // the recorded shift for every row below, not just overlapping ones.
+    UIView *child = anchor;
+    while (child.superview && child.superview != parent)
+      child = child.superview;
+    if (child.superview == parent) CDShiftAnchorChild = child;
     CDEnforceSettingsShift(parent, existing);
     [parent bringSubviewToFront:existing];
     CDSettingsSectionView = existing;
@@ -3184,6 +3280,7 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   CDShiftSectionFrameValid = YES;
   CDShiftOrigContentHeight = origContentHeight;
   CDShiftOrigParentHeight = origParentHeight;
+  CDShiftAnchorChild = (child.superview == parent) ? child : nil;
   [parent addSubview:section];
   CDEnforceSettingsShift(parent, section);
   [parent bringSubviewToFront:section];
