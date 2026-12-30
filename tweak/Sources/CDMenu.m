@@ -661,8 +661,16 @@
       [swatch.widthAnchor constraintEqualToConstant:40].active = YES;
       [swatch.heightAnchor constraintEqualToConstant:40].active = YES;
       [row addArrangedSubview:swatch];
-      [row addArrangedSubview:[self label:theme[0] size:17
-                                   weight:UIFontWeightBold alpha:1]];
+      UIStackView *themeTexts = [UIStackView new];
+      themeTexts.axis = UILayoutConstraintAxisVertical;
+      themeTexts.spacing = 2;
+      [themeTexts addArrangedSubview:[self label:theme[0] size:17
+                                          weight:UIFontWeightBold alpha:1]];
+      if (theme.count > 4)
+        [themeTexts addArrangedSubview:[self label:theme[4] size:12
+                                            weight:UIFontWeightRegular
+                                             alpha:0.5]];
+      [row addArrangedSubview:themeTexts];
       BOOL applied = [CDSettings.shared.themeName isEqualToString:theme[0]];
       UIButton *apply = [UIButton buttonWithType:UIButtonTypeSystem];
       [apply setTitle:applied ? @"Applied" : @"Apply"

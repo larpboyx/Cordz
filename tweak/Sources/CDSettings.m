@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.4";
+NSString *const CDVersion = @"1.0.0-beta.5";
 
 @implementation CDSettings
 
@@ -13,6 +13,14 @@ NSString *const CDVersion = @"1.0.0-beta.4";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.5" : @[
+      @{@"icon" : @"paintpalette.fill",
+        @"title" : @"BetterDiscord themes",
+        @"description" : @"12 BetterDiscord palettes in Design: ClearVision, Dark Matter, Discord+, AMOLED-Cord, Midnight, Tokyo Night, MaterialDiscord, Synthesis, Nord, Gruvbox Sharp, Catppuccin Mocha and Rose Pine. Palette ports, credited in Design."},
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"BetterDiscord plugins",
+        @"description" : @"14 new mods from the BetterDiscord catalog: BetterFormattingRedux, HideDisabledEmojis, WriteUppercase, ChatFilter and BetterChatNames work now; SplitLargeMessages, QuickMention, MoreRoleColors, RoleMembers, StaffTag, ShowBadgesInChat, CustomStatusPresets, PersonalPins and ServerHider are honestly marked Coming."},
+    ],
     @"1.0.0-beta.4" : @[
       @{@"icon" : @"hammer.fill",
         @"title" : @"Staff DevTools",
@@ -84,14 +92,40 @@ NSString *const CDVersion = @"1.0.0-beta.4";
   [[self defaults] setBool:value forKey:key];
 }
 
+// Theme rows: name, accent, background, card, credit. BetterDiscord
+// themes below are palette ports only (original Cordz implementation,
+// no CSS or assets copied); credit names the BetterDiscord author.
 + (NSArray<NSArray<NSString *> *> *)themes {
   return @[
-    @[ @"Cordz Pink", @"#ff6fb5", @"#0b0b10" ],
-    @[ @"Discord Blurple", @"#5865f2", @"#0e0f16" ],
-    @[ @"Midnight", @"#8ab4ff", @"#07090f" ],
-    @[ @"Mint", @"#3ddc97", @"#08110d" ],
-    @[ @"Sunset", @"#ff9f5a", @"#140c08" ],
-    @[ @"Mono", @"#e8e8ec", @"#0a0a0a" ],
+    @[ @"Cordz Pink", @"#ff6fb5", @"#0b0b10", @"#17161a", @"Cordz" ],
+    @[ @"Discord Blurple", @"#5865f2", @"#0e0f16", @"#171923", @"Cordz" ],
+    @[ @"Mint", @"#3ddc97", @"#08110d", @"#101a14", @"Cordz" ],
+    @[ @"Sunset", @"#ff9f5a", @"#140c08", @"#20140d", @"Cordz" ],
+    @[ @"Mono", @"#e8e8ec", @"#0a0a0a", @"#161616", @"Cordz" ],
+    @[ @"ClearVision", @"#2780e6", @"#0a0f1a", @"#111a29",
+       @"BetterDiscord theme by ClearVision Team" ],
+    @[ @"Dark Matter", @"#25ace8", @"#161921", @"#101218",
+       @"BetterDiscord theme by Tropical" ],
+    @[ @"Discord+", @"#c13a8a", @"#1d0f1a", @"#2a1624",
+       @"BetterDiscord theme by PlusInsta" ],
+    @[ @"AMOLED-Cord", @"#5865f2", @"#000000", @"#050505",
+       @"BetterDiscord theme by LuckFire" ],
+    @[ @"Midnight", @"#52c9e0", @"#16181d", @"#1c1f26",
+       @"BetterDiscord midnight by refact0r" ],
+    @[ @"Tokyo Night", @"#7aa2f7", @"#1a1b26", @"#24283b",
+       @"BetterDiscord theme by Ashtrath" ],
+    @[ @"MaterialDiscord", @"#557be2", @"#151619", @"#1f2023",
+       @"BetterDiscord theme by CapnKitten" ],
+    @[ @"Synthesis", @"#ce3ffb", @"#140624", @"#241040",
+       @"BetterDiscord synthwave theme by Saltssaumure" ],
+    @[ @"Nord", @"#88c0d0", @"#2e3440", @"#3b4252",
+       @"BetterDiscord theme by Daggy1234" ],
+    @[ @"Gruvbox Sharp", @"#83a598", @"#32302f", @"#3c3836",
+       @"BetterDiscord theme by passthehat" ],
+    @[ @"Catppuccin Mocha", @"#cba6f7", @"#1e1e2e", @"#313244",
+       @"midnight flavor by refact0r" ],
+    @[ @"Rose Pine", @"#c4a7e7", @"#191724", @"#1f1d2e",
+       @"midnight flavor by refact0r" ],
   ];
 }
 
@@ -115,6 +149,8 @@ NSString *const CDVersion = @"1.0.0-beta.4";
   return [CDSettings colorFromHex:[self currentTheme][2]];
 }
 - (UIColor *)cardColor {
+  NSArray<NSString *> *theme = [self currentTheme];
+  if (theme.count > 3) return [CDSettings colorFromHex:theme[3]];
   return [UIColor colorWithWhite:1 alpha:0.06];
 }
 

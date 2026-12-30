@@ -3,7 +3,7 @@
 id = "usrbg"
 name = "USRBG"
 description = "Your USRBG profile banner, rendered locally."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 2
 status = "implemented"
 icon = "photo.artframe"

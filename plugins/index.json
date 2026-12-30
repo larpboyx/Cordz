@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0-beta.4",
-  "count": 84,
-  "built_in_count": 81,
+  "version": "1.0.0-beta.5",
+  "count": 98,
+  "built_in_count": 95,
   "astral_count": 3,
   "plugins": [
     {
@@ -988,6 +988,174 @@
       "source": "cordz",
       "description": "Server counts on folder labels in the rail.",
       "icon": "folder",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "better-formatting-redux",
+      "name": "BetterFormattingRedux",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Formatting wrappers in outgoing messages: ^^superscript^^, %%small caps%%, ##fullwidth##, &&upside down&&. BetterDiscord idea by Zerebos.",
+      "icon": "textformat.alt",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "hide-disabled-emojis",
+      "name": "HideDisabledEmojis",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Hides disabled emoji in the picker. BetterDiscord idea by Zerebos.",
+      "icon": "face.smiling.inverse",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "write-uppercase",
+      "name": "WriteUppercase",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Capitalises the first letter of each sentence you send. BetterDiscord idea.",
+      "icon": "textformat.abc",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "chat-filter",
+      "name": "ChatFilter",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Censors words you list in messages you send. BetterDiscord idea.",
+      "icon": "line.3.horizontal.decrease.circle",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "better-chat-names",
+      "name": "BetterChatNames",
+      "tier": 2,
+      "status": "implemented",
+      "source": "cordz",
+      "description": "Channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea.",
+      "icon": "text.bubble.fill",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "split-large-messages",
+      "name": "SplitLargeMessages",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: split over-2000-character messages into several sends. Needs a send queue Cordz does not have yet. BetterDiscord idea by DevilBro.",
+      "icon": "text.append",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "quick-mention",
+      "name": "QuickMention",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: mention button on messages. Needs the author ID, which labels do not carry. BetterDiscord idea by DevilBro.",
+      "icon": "at",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "more-role-colors",
+      "name": "MoreRoleColors",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: role colours on usernames everywhere. Needs member role data per server. BetterDiscord idea by DaddyBoard.",
+      "icon": "paintbrush.fill",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "role-members",
+      "name": "RoleMembers",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: see the members of each role. Needs full member lists large servers do not cache. BetterDiscord idea by Zerebos.",
+      "icon": "person.2.fill",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "staff-tag",
+      "name": "StaffTag",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: crown/tag for server owners and admins. Needs owner/admin data per user. BetterDiscord idea by DevilBro.",
+      "icon": "crown.fill",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "show-badges-in-chat",
+      "name": "ShowBadgesInChat",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: profile badges next to names in chat. Needs per-user badge flags. BetterDiscord idea by DevilBro.",
+      "icon": "rosette",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "custom-status-presets",
+      "name": "CustomStatusPresets",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: saved custom statuses as quick picks. BetterDiscord idea.",
+      "icon": "person.crop.circle.badge.checkmark",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "personal-pins",
+      "name": "PersonalPins",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: pin messages locally, just for you. BetterDiscord idea by DevilBro.",
+      "icon": "pin",
+      "permissions": [
+        "ui.patch"
+      ]
+    },
+    {
+      "id": "server-hider",
+      "name": "ServerHider",
+      "tier": 2,
+      "status": "coming",
+      "source": "cordz",
+      "description": "Coming: hide servers from your server list. BetterDiscord idea by DevilBro.",
+      "icon": "eye.slash.fill",
       "permissions": [
         "ui.patch"
       ]

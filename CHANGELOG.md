@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0-beta.5
+
+BetterDiscord batch: themes and plugins Cordz can do on iOS, original
+implementations, no BetterDiscord CSS/code/assets copied.
+
+- Themes (Design, 17 total): 12 BetterDiscord palette ports with author
+  credit in Design — ClearVision (ClearVision Team), Dark Matter
+  (Tropical), Discord+ (PlusInsta), AMOLED-Cord (LuckFire), Midnight
+  (refact0r, replaces the old Midnight palette), Tokyo Night
+  (Ashtrath), MaterialDiscord (CapnKitten), Synthesis (Saltssaumure),
+  Nord (Daggy1234), Gruvbox Sharp (passthehat), Catppuccin Mocha and
+  Rose Pine (midnight flavors by refact0r). Card colour now comes from
+  the theme too.
+- Plugins (95 total, Tier 2 now 40): 14 BetterDiscord-catalog mods.
+  Implemented: BetterFormattingRedux (^^super^^ %%small caps%%
+  ##fullwidth## &&upside down&& wrappers), HideDisabledEmojis,
+  WriteUppercase, ChatFilter, BetterChatNames. Coming, honestly
+  marked: SplitLargeMessages, QuickMention, MoreRoleColors,
+  RoleMembers, StaffTag, ShowBadgesInChat, CustomStatusPresets,
+  PersonalPins, ServerHider.
+- Static-checked only, not compile/device proven.
+
 ## 1.0.0-beta.4
 
 Staff DevTools, original Cordz implementation (astral is the reference

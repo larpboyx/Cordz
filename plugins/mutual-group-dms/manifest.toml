@@ -3,7 +3,7 @@
 id = "mutual-group-dms"
 name = "MutualGroupDMs"
 description = "Group DMs Cordz knows about. Gear opens the list."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 2
 status = "implemented"
 icon = "person.3.fill"

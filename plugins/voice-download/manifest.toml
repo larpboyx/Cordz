@@ -3,7 +3,7 @@
 id = "voice-download"
 name = "VoiceDownload"
 description = "Download voice messages to Files."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 1
 status = "implemented"
 icon = "arrow.down.circle"

@@ -4,11 +4,11 @@ Pin private channels to the top of your DM list.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.4
+- Version: 1.0.0-beta.5
 - Icon: SF Symbol `pin`
 - Permissions used: `storage`, `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.4. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.5. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Pinned usernames, one per line.
 

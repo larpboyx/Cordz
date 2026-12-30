@@ -2,7 +2,7 @@
 
 # Cordz plugins
 
-81 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 26; 80 implemented, 1 coming. Catalog version 1.0.0-beta.4, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
+95 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 40; 85 implemented, 10 coming. Catalog version 1.0.0-beta.5, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
 
 Each built-in folder is a catalog package (`manifest.toml` + `README.md`) generated from the canonical catalog in `tweak/Sources/CDData.m` by `scripts/generate-plugins.py`, so it cannot drift from the tweak. These mods are built into Cordz itself — toggle them in Cordz > Plugins, everything defaults OFF. The generated packages have no `main.lua`: the apply paths are native tweak code, and the astral compat shim's settings API is per-plugin storage, so a Lua shim toggling a built-in mod would be fake. Astral-source files added into a folder (for example `main.lua` and `i18n/`) are left exactly as added. Machine-readable index: [index.json](index.json).
 
@@ -91,6 +91,20 @@ Each built-in folder is a catalog package (`manifest.toml` + `README.md`) genera
 - [MutualGroupDMs](mutual-group-dms/) — Group DMs Cordz knows about. Gear opens the list. (implemented)
 - [ShowConnections](show-connections/) — Connected-account data from cached relationships. Gear opens it. (implemented)
 - [BetterFolders](better-folders/) — Server counts on folder labels in the rail. (implemented)
+- [BetterFormattingRedux](better-formatting-redux/) — Formatting wrappers in outgoing messages: ^^superscript^^, %%small caps%%, ##fullwidth##, &&upside down&&. BetterDiscord idea by Zerebos. (implemented)
+- [HideDisabledEmojis](hide-disabled-emojis/) — Hides disabled emoji in the picker. BetterDiscord idea by Zerebos. (implemented)
+- [WriteUppercase](write-uppercase/) — Capitalises the first letter of each sentence you send. BetterDiscord idea. (implemented)
+- [ChatFilter](chat-filter/) — Censors words you list in messages you send. BetterDiscord idea. (implemented)
+- [BetterChatNames](better-chat-names/) — Channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea. (implemented)
+- [SplitLargeMessages](split-large-messages/) — Coming: split over-2000-character messages into several sends. Needs a send queue Cordz does not have yet. BetterDiscord idea by DevilBro. (coming)
+- [QuickMention](quick-mention/) — Coming: mention button on messages. Needs the author ID, which labels do not carry. BetterDiscord idea by DevilBro. (coming)
+- [MoreRoleColors](more-role-colors/) — Coming: role colours on usernames everywhere. Needs member role data per server. BetterDiscord idea by DaddyBoard. (coming)
+- [RoleMembers](role-members/) — Coming: see the members of each role. Needs full member lists large servers do not cache. BetterDiscord idea by Zerebos. (coming)
+- [StaffTag](staff-tag/) — Coming: crown/tag for server owners and admins. Needs owner/admin data per user. BetterDiscord idea by DevilBro. (coming)
+- [ShowBadgesInChat](show-badges-in-chat/) — Coming: profile badges next to names in chat. Needs per-user badge flags. BetterDiscord idea by DevilBro. (coming)
+- [CustomStatusPresets](custom-status-presets/) — Coming: saved custom statuses as quick picks. BetterDiscord idea. (coming)
+- [PersonalPins](personal-pins/) — Coming: pin messages locally, just for you. BetterDiscord idea by DevilBro. (coming)
+- [ServerHider](server-hider/) — Coming: hide servers from your server list. BetterDiscord idea by DevilBro. (coming)
 - [ImageZoom](image-zoom/) — Long-press any image for a full-screen zoom viewer. (implemented)
 
 ## Astral plugins

@@ -3,7 +3,7 @@
 id = "reveal-all-spoilers"
 name = "RevealAllSpoilers"
 description = "Reveal every spoiler in a message at once."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 1
 status = "implemented"
 icon = "eye.fill"

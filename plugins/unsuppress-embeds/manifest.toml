@@ -3,7 +3,7 @@
 id = "unsuppress-embeds"
 name = "UnsuppressEmbeds"
 description = "Bring back suppressed embeds."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 1
 status = "implemented"
 icon = "rectangle.on.rectangle"

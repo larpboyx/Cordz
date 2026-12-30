@@ -4,11 +4,11 @@ Local-only log of deleted and edited messages. Gear opens the log.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.4
+- Version: 1.0.0-beta.5
 - Icon: SF Symbol `doc.text.magnifyingglass`
 - Permissions used: `events.gateway`, `storage`
 
-Implemented in Cordz 1.0.0-beta.4. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.5. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View log.
 

@@ -250,6 +250,138 @@ static NSString *CDExpandCommands(NSString *text) {
   return text;
 }
 
+
+// BetterDiscord batch (beta.5): original Cordz implementations of
+// BetterDiscord plugin ideas, credited on their cards. Outgoing-text
+// transforms reuse the TextReplace hook family; scan mods reuse
+// CDScanApply. Coming mods have no code here, honestly.
+
+static NSString *CDMapChars(NSString *text, NSDictionary *map) {
+  NSMutableString *result = [NSMutableString string];
+  for (NSUInteger i = 0; i < text.length; i++) {
+    NSString *ch = [text substringWithRange:NSMakeRange(i, 1)];
+    [result appendString:map[ch] ?: ch];
+  }
+  return result;
+}
+
+static NSString *CDApplyFormatting(NSString *text) {
+  // BetterFormattingRedux wrappers: ^^super^^ %%smallcaps%% ##fullwidth##
+  // &&upside down&&. Unpaired markers are left alone.
+  static NSDictionary *superMap, *smallMap, *flipMap;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    superMap = @{@"0":@"⁰",@"1":@"¹",@"2":@"²",@"3":@"³",@"4":@"⁴",
+      @"5":@"⁵",@"6":@"⁶",@"7":@"⁷",@"8":@"⁸",@"9":@"⁹",@"a":@"ᵃ",
+      @"b":@"ᵇ",@"c":@"ᶜ",@"d":@"ᵈ",@"e":@"ᵉ",@"f":@"ᶠ",@"g":@"ᵍ",
+      @"h":@"ʰ",@"i":@"ⁱ",@"j":@"ʲ",@"k":@"ᵏ",@"l":@"ˡ",@"m":@"ᵐ",
+      @"n":@"ⁿ",@"o":@"ᵒ",@"p":@"ᵖ",@"r":@"ʳ",@"s":@"ˢ",@"t":@"ᵗ",
+      @"u":@"ᵘ",@"v":@"ᵛ",@"w":@"ʷ",@"x":@"ˣ",@"y":@"ʸ",@"z":@"ᶻ",
+      @"+":@"⁺",@"-":@"⁻",@"=":@"⁼",@"(":@"⁽",@")":@"⁾"};
+    smallMap = @{@"a":@"ᴀ",@"b":@"ʙ",@"c":@"ᴄ",@"d":@"ᴅ",@"e":@"ᴇ",
+      @"f":@"ꜰ",@"g":@"ɢ",@"h":@"ʜ",@"i":@"ɪ",@"j":@"ᴊ",@"k":@"ᴋ",
+      @"l":@"ʟ",@"m":@"ᴍ",@"n":@"ɴ",@"o":@"ᴏ",@"p":@"ᴘ",@"q":@"ǫ",
+      @"r":@"ʀ",@"s":@"ꜱ",@"t":@"ᴛ",@"u":@"ᴜ",@"v":@"ᴠ",@"w":@"ᴡ",
+      @"x":@"x",@"y":@"ʏ",@"z":@"ᴢ"};
+    flipMap = @{@"a":@"ɐ",@"b":@"q",@"c":@"ɔ",@"d":@"p",@"e":@"ǝ",
+      @"f":@"ɟ",@"g":@"ƃ",@"h":@"ɥ",@"i":@"ᴉ",@"j":@"ɾ",@"k":@"ʞ",
+      @"l":@"l",@"m":@"ɯ",@"n":@"u",@"o":@"o",@"p":@"d",@"q":@"b",
+      @"r":@"ɹ",@"s":@"s",@"t":@"ʇ",@"u":@"n",@"v":@"ʌ",@"w":@"ʍ",
+      @"x":@"x",@"y":@"ʎ",@"z":@"z",@"?":@"¿",@"!":@"¡",@".":@"˙",
+      @",":@"'",@"'":@",",@"(":")",@")":@"(",@"[":@"]",@"]":@"["};
+  });
+  NSString *result = text;
+  NSArray *wrappers = @[ @[ @"^^", superMap ], @[ @"%%", smallMap ] ];
+  for (NSArray *wrapper in wrappers) {
+    NSString *mark = wrapper[0];
+    NSMutableString *built = [NSMutableString string];
+    NSArray<NSString *> *parts =
+        [result componentsSeparatedByString:mark];
+    if (parts.count < 3 || parts.count % 2 == 0) continue;
+    for (NSUInteger i = 0; i < parts.count; i++)
+      [built appendString:i % 2 ? CDMapChars(parts[i].lowercaseString,
+                                              wrapper[1])
+                                 : parts[i]];
+    result = built;
+  }
+  // ##fullwidth##: shift printable ASCII into the fullwidth block.
+  NSArray<NSString *> *fw = [result componentsSeparatedByString:@"##"];
+  if (fw.count >= 3 && fw.count % 2 == 1) {
+    NSMutableString *built = [NSMutableString string];
+    for (NSUInteger i = 0; i < fw.count; i++) {
+      if (!(i % 2)) { [built appendString:fw[i]]; continue; }
+      for (NSUInteger j = 0; j < fw[i].length; j++) {
+        unichar c = [fw[i] characterAtIndex:j];
+        if (c == ' ') [built appendString:@"　"];
+        else if (c > 33 && c < 127)
+          [built appendFormat:@"%C", (unichar)(c + 0xFEE0)];
+        else [built appendFormat:@"%C", c];
+      }
+    }
+    result = built;
+  }
+  // &&upside down&&: map then reverse.
+  NSArray<NSString *> *ud = [result componentsSeparatedByString:@"&&"];
+  if (ud.count >= 3 && ud.count % 2 == 1) {
+    NSMutableString *built = [NSMutableString string];
+    for (NSUInteger i = 0; i < ud.count; i++) {
+      if (!(i % 2)) { [built appendString:ud[i]]; continue; }
+      NSString *mapped = CDMapChars(ud[i].lowercaseString, flipMap);
+      for (NSInteger j = (NSInteger)mapped.length - 1; j >= 0; j--)
+        [built appendString:
+            [mapped substringWithRange:NSMakeRange((NSUInteger)j, 1)]];
+    }
+    result = built;
+  }
+  return result;
+}
+
+static NSString *CDCapitaliseSentences(NSString *text) {
+  // WriteUppercase: first letter of each sentence.
+  NSMutableString *result = [text mutableCopy];
+  BOOL capitalise = YES;
+  for (NSUInteger i = 0; i < result.length; i++) {
+    unichar c = [result characterAtIndex:i];
+    if (capitalise && [[NSCharacterSet lowercaseLetterCharacterSet]
+                           characterIsMember:c]) {
+      NSString *ch = [result substringWithRange:NSMakeRange(i, 1)];
+      [result replaceCharactersInRange:NSMakeRange(i, 1)
+                            withString:ch.uppercaseString];
+      capitalise = NO;
+    } else if (c == '.' || c == '!' || c == '?' || c == '\n') {
+      capitalise = YES;
+    } else if (![[NSCharacterSet whitespaceCharacterSet]
+                     characterIsMember:c]) {
+      capitalise = NO;
+    }
+  }
+  return result;
+}
+
+static NSString *CDCensorWords(NSString *text) {
+  // ChatFilter: gear lists words; each becomes asterisks, whole-word,
+  // case-insensitive, in messages you send.
+  NSString *words = [CDSettings.shared
+      stringForKey:@"cordz.mod.chat-filter.rules"];
+  NSString *result = text;
+  for (NSString *word in [words componentsSeparatedByCharactersInSet:
+           NSCharacterSet.whitespaceAndNewlineCharacterSet]) {
+    if (!word.length) continue;
+    NSString *pattern = [NSString stringWithFormat:@"\\b%@\\b",
+        [NSRegularExpression escapedPatternForString:word]];
+    NSRegularExpression *regex = [NSRegularExpression
+        regularExpressionWithPattern:pattern
+                             options:NSRegularExpressionCaseInsensitive
+                               error:nil];
+    NSString *stars = [@"" stringByPaddingToLength:word.length
+                                        withString:@"*"
+                                   startingAtIndex:0];
+    result = [regex stringByReplacingMatchesInString:result options:0
+        range:NSMakeRange(0, result.length) withTemplate:stars];
+  }
+  return result;
+}
+
 static NSString *CDTransformOutgoing(NSString *content) {
   NSString *result = content;
   if (CDOn(@"custom-commands")) {
@@ -287,6 +419,24 @@ static NSString *CDTransformOutgoing(NSString *content) {
       result = [@"@silent " stringByAppendingString:result];
       [CDSettings.shared bumpCounter:@"silent-message-toggle.fired"];
     }
+  }
+  if (CDOn(@"better-formatting-redux")) {
+    NSString *next = CDApplyFormatting(result);
+    if (![next isEqualToString:result])
+      [CDSettings.shared bumpCounter:@"better-formatting-redux.fired"];
+    result = next;
+  }
+  if (CDOn(@"chat-filter")) {
+    NSString *next = CDCensorWords(result);
+    if (![next isEqualToString:result])
+      [CDSettings.shared bumpCounter:@"chat-filter.fired"];
+    result = next;
+  }
+  if (CDOn(@"write-uppercase")) {
+    NSString *next = CDCapitaliseSentences(result);
+    if (![next isEqualToString:result])
+      [CDSettings.shared bumpCounter:@"write-uppercase.fired"];
+    result = next;
   }
   result = CDModsTransformOutgoing(result, nil);
   return result;
@@ -569,7 +719,11 @@ static void CDScanApply(void) {
   BOOL noPending = CDOn(@"no-pending-count");
   BOOL noTyping = CDOn(@"no-typing-animation");
   BOOL quotes = CDOn(@"loading-quotes");
-  if (!theme && !noPending && !noTyping && !quotes) return;
+  BOOL hideDisabled = CDOn(@"hide-disabled-emojis");
+  BOOL chatNames = CDOn(@"better-chat-names");
+  if (!theme && !noPending && !noTyping && !quotes && !hideDisabled &&
+      !chatNames)
+    return;
   @try {
     if (theme) window.tintColor = CDSettings.shared.accentColor;
     NSArray<NSString *> *quoteLines =
@@ -583,6 +737,17 @@ static void CDScanApply(void) {
             [CDSettings.shared bumpCounter:@"no-pending-count.fired"];
           }
       }
+      if (hideDisabled && view.alpha > 0 && view.alpha < 0.6 &&
+          view.bounds.size.width >= 24 && view.bounds.size.width <= 64 &&
+          view.bounds.size.height >= 24 && view.bounds.size.height <= 64 &&
+          (view.accessibilityLabel.length ||
+           [view isKindOfClass:UIButton.class])) {
+        // HideDisabledEmojis: dimmed picker cells are the disabled ones.
+        // Fail open: only small square dimmed cells, tagged for restore.
+        view.hidden = YES;
+        view.tag = 0xC04DE;
+        [CDSettings.shared bumpCounter:@"hide-disabled-emojis.fired"];
+      }
       if ([view isKindOfClass:UILabel.class]) {
         UILabel *label = (UILabel *)view;
         NSString *text = label.text ?: @"";
@@ -591,6 +756,25 @@ static void CDScanApply(void) {
           label.text = [text stringByReplacingOccurrencesOfString:@"..."
                                                        withString:@""];
           [CDSettings.shared bumpCounter:@"no-typing-animation.fired"];
+        }
+        if (chatNames && text.length > 1 && text.length < 40 &&
+            ![text containsString:@" "] &&
+            ([text containsString:@"-"] || [text containsString:@"_"]) &&
+            [text isEqualToString:text.lowercaseString]) {
+          // BetterChatNames: channel-style names only (no spaces,
+          // lowercase, dash/underscore), never message text.
+          NSMutableArray<NSString *> *words = [NSMutableArray array];
+          for (NSString *word in [text componentsSeparatedByCharactersInSet:
+                   [NSCharacterSet characterSetWithCharactersInString:@"-_"]])
+            if (word.length)
+              [words addObject:[word stringByReplacingCharactersInRange:
+                  NSMakeRange(0, 1)
+                  withString:[word substringToIndex:1].uppercaseString]];
+          NSString *pretty = [words componentsJoinedByString:@" "];
+          if (pretty.length && ![pretty isEqualToString:text]) {
+            label.text = pretty;
+            [CDSettings.shared bumpCounter:@"better-chat-names.fired"];
+          }
         }
         if (quotes && quoteLines.count &&
             ([text containsString:@"Did you know"] ||

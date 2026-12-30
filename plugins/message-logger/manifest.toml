@@ -3,7 +3,7 @@
 id = "message-logger"
 name = "MessageLogger"
 description = "Local-only log of deleted and edited messages. Gear opens the log."
-version = "1.0.0-beta.4"
+version = "1.0.0-beta.5"
 tier = 2
 status = "implemented"
 icon = "doc.text.magnifyingglass"
