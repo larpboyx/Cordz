@@ -134,7 +134,9 @@ void CDShowToast(NSString *message) {
       }
     }
     if (!window) return;
+    CDThemeSuppressBegin();
     UILabel *toast = [UILabel new];
+    toast.accessibilityIdentifier = @"cordz.menu";
     toast.text = message;
     toast.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
     toast.textColor = UIColor.whiteColor;
@@ -148,6 +150,7 @@ void CDShowToast(NSString *message) {
     toast.frame = CGRectMake((window.bounds.size.width - width) / 2,
                              window.bounds.size.height - fit.height - 110,
                              width, fit.height + 20);
+    CDThemeSuppressEnd();
     [window addSubview:toast];
     [UIView animateWithDuration:0.35 delay:2.2 options:0
         animations:^{ toast.alpha = 0; }
@@ -748,6 +751,18 @@ static NSDictionary<NSString *, UIColor *> *CDThemePalette;
 static NSMutableDictionary<NSString *, UIColor *> *CDThemeCache;
 static NSMapTable<UIView *, NSMutableDictionary *> *CDThemeOriginals;
 static NSInteger CDThemeRecoloredCount;
+static NSInteger CDThemeLayerCount;
+static NSInteger CDThemeWindowCount;
+static NSInteger CDThemeSuppressDepth;
+static NSMapTable<CALayer *, NSMutableDictionary *> *CDThemeLayerOriginals;
+
+// Cordz builds its own views off-hierarchy, where the ancestor check
+// cannot see the cordz.menu root yet. Builders bracket construction
+// with suppress begin/end so menu colors are never remapped.
+void CDThemeSuppressBegin(void) { CDThemeSuppressDepth++; }
+void CDThemeSuppressEnd(void) {
+  if (CDThemeSuppressDepth > 0) CDThemeSuppressDepth--;
+}
 static BOOL CDThemeWalkScheduled;
 
 static void CDThemeRefreshState(void) {
@@ -762,9 +777,14 @@ static void CDThemeRefreshState(void) {
 }
 
 static BOOL CDThemeInMenu(UIView *view) {
-  for (UIView *v = view; v; v = v.superview)
-    if ([v.accessibilityIdentifier isEqualToString:@"cordz.menu"])
+  if (CDThemeSuppressDepth > 0) return YES;
+  for (UIView *v = view; v; v = v.superview) {
+    NSString *ident = v.accessibilityIdentifier;
+    if ([ident isEqualToString:@"cordz.menu"] ||
+        [ident isEqualToString:@"cordz.settingsSection"] ||
+        v.tag == 0xC04D3)
       return YES;
+  }
   return NO;
 }
 
@@ -988,18 +1008,101 @@ static NSInteger CDThemeRecolorView(UIView *view) {
   return changed;
 }
 
+// Phoenix surfaces are largely layer trees: colors live on sublayers
+// (background/border, CATextLayer text, CAShapeLayer fill/stroke), not
+// on UIViews. Walk every sublayer and remap the same way, recording
+// originals for exact restore. Layers with bitmap contents (avatars,
+// media, drawn text) keep their contents; only their flat colors move.
+static NSMutableDictionary *CDThemeLayerRecord(CALayer *layer) {
+  if (!CDThemeLayerOriginals)
+    CDThemeLayerOriginals = [NSMapTable weakToStrongObjectsMapTable];
+  NSMutableDictionary *record = [CDThemeLayerOriginals objectForKey:layer];
+  if (!record) {
+    record = [NSMutableDictionary dictionary];
+    [CDThemeLayerOriginals setObject:record forKey:layer];
+  }
+  return record;
+}
+
+static NSInteger CDThemeRecolorLayer(CALayer *layer, NSInteger depth,
+                                     NSInteger *budget) {
+  if (!layer || depth > 32 || *budget <= 0) return 0;
+  (*budget)--;
+  NSInteger changed = 0;
+  struct { NSString *slot; CGColorRef color; NSInteger role; } slots[4];
+  NSInteger slotCount = 0;
+  slots[slotCount++] = (typeof(slots[0])){@"bg", layer.backgroundColor, 0};
+  if (layer.borderWidth > 0)
+    slots[slotCount++] = (typeof(slots[0])){@"border", layer.borderColor, 3};
+  if ([layer isKindOfClass:CATextLayer.class])
+    slots[slotCount++] = (typeof(slots[0])){
+        @"text", ((CATextLayer *)layer).foregroundColor, 1};
+  if ([layer isKindOfClass:CAShapeLayer.class]) {
+    CAShapeLayer *shape = (CAShapeLayer *)layer;
+    slots[slotCount++] = (typeof(slots[0])){@"fill", shape.fillColor, 0};
+    if (slotCount < 4)
+      slots[slotCount++] = (typeof(slots[0])){@"stroke", shape.strokeColor, 2};
+  }
+  for (NSInteger i = 0; i < slotCount; i++) {
+    if (!slots[i].color) continue;
+    UIColor *original = [UIColor colorWithCGColor:slots[i].color];
+    UIColor *mapped = CDThemeMapColor(original, slots[i].role);
+    if (!mapped || [mapped isEqual:original]) continue;
+    NSMutableDictionary *record = CDThemeLayerRecord(layer);
+    if (!record[slots[i].slot]) record[slots[i].slot] = original;
+    if ([slots[i].slot isEqualToString:@"bg"])
+      layer.backgroundColor = mapped.CGColor;
+    else if ([slots[i].slot isEqualToString:@"border"])
+      layer.borderColor = mapped.CGColor;
+    else if ([slots[i].slot isEqualToString:@"text"])
+      ((CATextLayer *)layer).foregroundColor = mapped.CGColor;
+    else if ([slots[i].slot isEqualToString:@"fill"])
+      ((CAShapeLayer *)layer).fillColor = mapped.CGColor;
+    else
+      ((CAShapeLayer *)layer).strokeColor = mapped.CGColor;
+    changed++;
+  }
+  if ([layer isKindOfClass:CAGradientLayer.class]) {
+    CAGradientLayer *gradient = (CAGradientLayer *)layer;
+    NSMutableArray *colors = [NSMutableArray array];
+    BOOL gradientChanged = NO;
+    for (id stop in gradient.colors ?: @[]) {
+      UIColor *stopColor = [UIColor colorWithCGColor:(CGColorRef)stop];
+      UIColor *stopMapped = CDThemeMapColor(stopColor, 0);
+      [colors addObject:(id)(stopMapped ?: stopColor).CGColor];
+      if (stopMapped) gradientChanged = YES;
+    }
+    if (gradientChanged) {
+      NSMutableDictionary *record = CDThemeLayerRecord(layer);
+      if (!record[@"gradient"]) record[@"gradient"] = gradient.colors;
+      gradient.colors = colors;
+      changed++;
+    }
+  }
+  for (CALayer *sub in [layer.sublayers copy])
+    changed += CDThemeRecolorLayer(sub, depth + 1, budget);
+  if (changed) [layer setNeedsDisplay];
+  return changed;
+}
+
 static void CDThemeWalk(UIView *view, NSInteger depth, NSInteger *budget,
                         NSInteger *changed) {
-  if (!view || depth > 24 || *budget <= 0) return;
+  if (!view || depth > 32 || *budget <= 0) return;
   (*budget)--;
-  if ([view.accessibilityIdentifier isEqualToString:@"cordz.menu"]) return;
-  *changed += CDThemeRecolorView(view);
+  if (CDThemeInMenu(view)) return;
+  NSInteger viewChanged = CDThemeRecolorView(view);
+  NSInteger layerBudget = 6000;
+  NSInteger layerChanged =
+      CDThemeRecolorLayer(view.layer, 0, &layerBudget);
+  CDThemeLayerCount += layerChanged;
+  if (viewChanged || layerChanged) [view setNeedsDisplay];
+  *changed += viewChanged + layerChanged;
   for (UIView *sub in [view.subviews copy])
     CDThemeWalk(sub, depth + 1, budget, changed);
 }
 
 static void CDThemeRestoreAll(void) {
-  if (!CDThemeOriginals) return;
+  if (!CDThemeOriginals && !CDThemeLayerOriginals) return;
   CDThemeApplying = YES;
   @try {
     for (UIView *view in [[CDThemeOriginals keyEnumerator] allObjects]) {
@@ -1054,8 +1157,35 @@ static void CDThemeRestoreAll(void) {
   } @catch (NSException *e) {
     CDLog([NSString stringWithFormat:@"theme restore failed: %@", e.reason]);
   }
+  for (CALayer *layer in [[CDThemeLayerOriginals keyEnumerator] allObjects]) {
+    NSDictionary *record = [CDThemeLayerOriginals objectForKey:layer];
+    for (NSString *slot in record) {
+      id original = record[slot];
+      UIColor *color = original == NSNull.null ? nil : (UIColor *)original;
+      if ([slot isEqualToString:@"bg"])
+        layer.backgroundColor = color.CGColor;
+      else if ([slot isEqualToString:@"border"])
+        layer.borderColor = color.CGColor;
+      else if ([slot isEqualToString:@"text"] &&
+               [layer isKindOfClass:CATextLayer.class])
+        ((CATextLayer *)layer).foregroundColor = color.CGColor;
+      else if ([slot isEqualToString:@"fill"] &&
+               [layer isKindOfClass:CAShapeLayer.class])
+        ((CAShapeLayer *)layer).fillColor = color.CGColor;
+      else if ([slot isEqualToString:@"stroke"] &&
+               [layer isKindOfClass:CAShapeLayer.class])
+        ((CAShapeLayer *)layer).strokeColor = color.CGColor;
+      else if ([slot isEqualToString:@"gradient"] &&
+               [layer isKindOfClass:CAGradientLayer.class])
+        ((CAGradientLayer *)layer).colors =
+            original == NSNull.null ? nil : original;
+    }
+    [layer setNeedsDisplay];
+  }
+  [CDThemeLayerOriginals removeAllObjects];
   [CDThemeOriginals removeAllObjects];
   CDThemeRecoloredCount = 0;
+  CDThemeLayerCount = 0;
   CDThemeApplying = NO;
 }
 
@@ -1068,11 +1198,14 @@ static void CDThemeApplyAll(void) {
   @try {
     CDThemeApplying = YES;
     NSInteger changed = 0;
+    CDThemeLayerCount = 0;
+    CDThemeWindowCount = 0;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
       if (![scene isKindOfClass:UIWindowScene.class]) continue;
       for (UIWindow *window in ((UIWindowScene *)scene).windows) {
         if (window.hidden) continue;
-        NSInteger budget = 4000;
+        CDThemeWindowCount++;
+        NSInteger budget = 12000;
         CDThemeWalk(window, 0, &budget, &changed);
         window.tintColor = CDThemePalette[@"accent"];
       }
@@ -1151,6 +1284,69 @@ static void CDScheduleThemeWalk(void) {
     if (mapped) { [self cd_setTitleColor:mapped forState:state]; return; }
   }
   [self cd_setTitleColor:color forState:state];
+}
+@end
+
+// Phoenix sets colors on layers directly, often after a walk has passed.
+// Intercept those setters too; menu layers (delegate view inside the
+// menu, or any layer while Cordz is building) are never remapped.
+static BOOL CDThemeLayerInMenu(CALayer *layer) {
+  if (CDThemeSuppressDepth > 0) return YES;
+  id delegate = layer.delegate;
+  return [delegate isKindOfClass:UIView.class] &&
+      CDThemeInMenu((UIView *)delegate);
+}
+
+static CGColorRef CDThemeLayerSwap(CALayer *layer, NSString *slot,
+                                   CGColorRef color, NSInteger role) {
+  if (!color || !CDThemeActive || CDThemeApplying ||
+      CDThemeLayerInMenu(layer))
+    return nil;
+  UIColor *original = [UIColor colorWithCGColor:color];
+  UIColor *mapped = CDThemeMapColor(original, role);
+  if (!mapped || [mapped isEqual:original]) return nil;
+  NSMutableDictionary *record = CDThemeLayerRecord(layer);
+  record[slot] = original;
+  return mapped.CGColor;
+}
+
+@interface CALayer (CordzTheme)
+- (void)cd_setBackgroundColor:(CGColorRef)color;
+- (void)cd_setBorderColor:(CGColorRef)color;
+@end
+@implementation CALayer (CordzTheme)
+- (void)cd_setBackgroundColor:(CGColorRef)color {
+  CGColorRef mapped = CDThemeLayerSwap(self, @"bg", color, 0);
+  [self cd_setBackgroundColor:mapped ?: color];
+}
+- (void)cd_setBorderColor:(CGColorRef)color {
+  CGColorRef mapped = CDThemeLayerSwap(self, @"border", color, 3);
+  [self cd_setBorderColor:mapped ?: color];
+}
+@end
+
+@interface CATextLayer (CordzTheme)
+- (void)cd_setForegroundColor:(CGColorRef)color;
+@end
+@implementation CATextLayer (CordzTheme)
+- (void)cd_setForegroundColor:(CGColorRef)color {
+  CGColorRef mapped = CDThemeLayerSwap(self, @"text", color, 1);
+  [self cd_setForegroundColor:mapped ?: color];
+}
+@end
+
+@interface CAShapeLayer (CordzTheme)
+- (void)cd_setFillColor:(CGColorRef)color;
+- (void)cd_setStrokeColor:(CGColorRef)color;
+@end
+@implementation CAShapeLayer (CordzTheme)
+- (void)cd_setFillColor:(CGColorRef)color {
+  CGColorRef mapped = CDThemeLayerSwap(self, @"fill", color, 0);
+  [self cd_setFillColor:mapped ?: color];
+}
+- (void)cd_setStrokeColor:(CGColorRef)color {
+  CGColorRef mapped = CDThemeLayerSwap(self, @"stroke", color, 2);
+  [self cd_setStrokeColor:mapped ?: color];
 }
 @end
 
@@ -1404,7 +1600,7 @@ static void CDCollectAccessibilityTexts(id element, NSInteger depth,
   }
 }
 
-static UIView *CDBuildSettingsSection(CGFloat width) {
+static UIView *CDBuildSettingsSectionInner(CGFloat width) {
   // Match Discord's own Settings rows (Get Nitro / Account): dark grey
   // card, plain white SF icons with no tiles, same row height, font,
   // chevron and hairline inset, header styled like "Account Settings".
@@ -1486,6 +1682,13 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     [card addSubview:button];
     index++;
   }
+  return section;
+}
+
+static UIView *CDBuildSettingsSection(CGFloat width) {
+  CDThemeSuppressBegin();
+  UIView *section = CDBuildSettingsSectionInner(width);
+  CDThemeSuppressEnd();
   return section;
 }
 
@@ -2112,7 +2315,17 @@ void CDFeaturesInstall(void) {
         CDSwizzle(UILabel.class, @selector(setAttributedText:),
                   @selector(cd_setAttributedText:)) &&
         CDSwizzle(UIButton.class, @selector(setTitleColor:forState:),
-                  @selector(cd_setTitleColor:forState:));
+                  @selector(cd_setTitleColor:forState:)) &&
+        CDSwizzle(CALayer.class, @selector(setBackgroundColor:),
+                  @selector(cd_setBackgroundColor:)) &&
+        CDSwizzle(CALayer.class, @selector(setBorderColor:),
+                  @selector(cd_setBorderColor:)) &&
+        CDSwizzle(CATextLayer.class, @selector(setForegroundColor:),
+                  @selector(cd_setForegroundColor:)) &&
+        CDSwizzle(CAShapeLayer.class, @selector(setFillColor:),
+                  @selector(cd_setFillColor:)) &&
+        CDSwizzle(CAShapeLayer.class, @selector(setStrokeColor:),
+                  @selector(cd_setStrokeColor:));
     CDHookState[@"theme"] = @(themeHooks);
     CDThemeApplyAll();
     CDModsInstall();
@@ -2169,11 +2382,14 @@ NSString *CDFeaturesDiagnostics(void) {
   [out appendFormat:@"Phoenix gate dismissals this launch: %ld "
        @"(phoenix-gate.dismissed in counters)\n",
        (long)CDPhoenixGateDismissals];
-  [out appendFormat:@"Theme: %@ (%@, recolored %ld views last walk)\n",
+  [out appendFormat:
+       @"Theme: %@ (%@, recolored %ld views+layers, %ld layers, "
+       @"%ld windows last walk)\n",
        CDSettings.shared.themeName,
        CDSafeMode ? @"paused by safe mode"
            : (CDThemeActive ? @"active" : @"off"),
-       (long)CDThemeRecoloredCount];
+       (long)CDThemeRecoloredCount, (long)CDThemeLayerCount,
+       (long)CDThemeWindowCount];
   [out appendFormat:@"Staff DevTools: %@ (meMarked/readyMarked in "
        @"counters; needs relaunch after toggling)\n",
        [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"]

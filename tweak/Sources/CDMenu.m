@@ -44,6 +44,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.accessibilityIdentifier = @"cordz.menu";
+  CDThemeSuppressBegin();
   self.view.backgroundColor = CDScreenColor();
   UILabel *hint = [UILabel new];
   hint.text = self.hint;
@@ -70,6 +71,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [_textView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
     [_textView.heightAnchor constraintEqualToConstant:260],
   ]];
+  CDThemeSuppressEnd();
   self.navigationController.navigationBarHidden = NO;
   self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
       initWithTitle:@"Save" style:UIBarButtonItemStyleDone
@@ -90,6 +92,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.accessibilityIdentifier = @"cordz.menu";
+  CDThemeSuppressBegin();
   self.view.backgroundColor = CDScreenColor();
   UITextView *text = [UITextView new];
   text.text = self.bodyText;
@@ -107,6 +110,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [text.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
     [text.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-16],
   ]];
+  CDThemeSuppressEnd();
   self.navigationController.navigationBarHidden = NO;
   self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
       initWithTitle:@"Copy" style:UIBarButtonItemStylePlain
@@ -148,7 +152,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.accessibilityIdentifier = @"cordz.menu";
+  CDThemeSuppressBegin();
   self.view.backgroundColor = CDScreenColor();
+  CDThemeSuppressEnd();
   self.scrollView = [UIScrollView new];
   self.scrollView.translatesAutoresizingMaskIntoConstraints = NO;
   self.stack = [UIStackView new];
@@ -231,9 +237,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 - (UIView *)comingPill {
   UILabel *pill = [self label:@"Coming" size:10.5 weight:UIFontWeightBold
-                        color:UIColor.whiteColor];
+                        color:CDGrey(@"#dbdee1")];
   pill.textAlignment = NSTextAlignmentCenter;
-  pill.backgroundColor = CDBlurpleColor();
+  pill.backgroundColor = CDGrey(@"#3f4147");
   pill.layer.cornerRadius = 10;
   pill.clipsToBounds = YES;
   [pill.widthAnchor constraintEqualToConstant:58].active = YES;
@@ -270,6 +276,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 
 - (void)paintToggle:(UIButton *)toggle {
+  CDThemeSuppressBegin();
   toggle.backgroundColor = toggle.selected ? CDBlurpleColor()
                                            : CDGrey(@"#4e5058");
   UIView *knob = [toggle viewWithTag:99];
@@ -285,6 +292,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   else
     [knob.leadingAnchor constraintEqualToAnchor:toggle.leadingAnchor
                                        constant:3].active = YES;
+  CDThemeSuppressEnd();
 }
 
 // One Discord row: plain icon, title (+subtitle), value/Coming/accessory.
@@ -336,10 +344,17 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   [texts setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
                                          forAxis:UILayoutConstraintAxisHorizontal];
   [inner addArrangedSubview:texts];
-  if (value.length)
-    [inner addArrangedSubview:[self label:value size:15
-                                   weight:UIFontWeightRegular
-                                    color:CDMutedColor()]];
+  if (value.length) {
+    UILabel *valueLabel = [self label:value size:15
+                               weight:UIFontWeightRegular
+                                color:CDMutedColor()];
+    valueLabel.numberOfLines = 1;
+    [valueLabel setContentHuggingPriority:UILayoutPriorityRequired
+                                  forAxis:UILayoutConstraintAxisHorizontal];
+    [valueLabel setContentCompressionResistancePriority:UILayoutPriorityRequired
+                                               forAxis:UILayoutConstraintAxisHorizontal];
+    [inner addArrangedSubview:valueLabel];
+  }
   if (coming) {
     // Coming rows: small pill only, never a disabled switch beside it.
     UIView *pill = [self comingPill];
@@ -555,6 +570,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 // -------------------------------------------------------------------- pages
 
 - (void)rebuild {
+  CDThemeSuppressBegin();
   for (UIView *view in [self.stack.arrangedSubviews copy]) {
     [self.stack removeArrangedSubview:view];
     [view removeFromSuperview];
@@ -565,6 +581,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   else if ([self.page isEqualToString:@"updates"]) [self buildUpdates];
   else if ([self.page isEqualToString:@"cordz"]) [self buildCordz];
   else [self buildHome];
+  CDThemeSuppressEnd();
 }
 
 - (void)buildHome {
@@ -747,7 +764,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   NSMutableArray *appearance = [NSMutableArray array];
   if ([self matches:@"App Icon"])
     [appearance addObject:[self rowIcon:@"iphone" title:@"App Icon"
-        sub:@"Changes the icon on your home screen." value:@"Discord"
+        sub:@"Home screen icon." value:@"Discord"
         accessory:nil action:nil identifier:nil coming:YES
         cordzSection:NO]];
   if ([self matches:@"Add an icon with your own picture"])
@@ -1897,6 +1914,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 + (void)presentWhatsNewFrom:(UIViewController *)presenter {
   NSArray *items = [CDSettings changelog][CDVersion];
   if (!items.count || !presenter) return;
+  CDThemeSuppressBegin();
   // Grey polish style, matching Dieu's mockup 1-1: gradient sheet, grabber,
   // centered title, card rows with grey icon tiles, light Continue button.
   UIViewController *sheet = [UIViewController new];
@@ -2082,6 +2100,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   [stack addArrangedSubview:done];
   if (lastCard) [stack setCustomSpacing:16 afterView:lastCard];
   sheet.modalPresentationStyle = UIModalPresentationPageSheet;
+  CDThemeSuppressEnd();
   [presenter presentViewController:sheet animated:YES completion:nil];
 }
 @end

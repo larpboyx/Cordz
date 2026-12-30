@@ -25,6 +25,10 @@ void CDFeaturesMenuClosed(void);
 NSString *CDFeaturesDiagnostics(void);
 // Toast helper shared with the astral compat layer.
 void CDShowToast(NSString *message);
+// Bracket Cordz's own view construction so the theme engine never
+// remaps menu / What's New / injected-section colors.
+void CDThemeSuppressBegin(void);
+void CDThemeSuppressEnd(void);
 
 #ifdef __cplusplus
 }
