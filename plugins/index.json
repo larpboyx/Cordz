@@ -1,8 +1,8 @@
 {
   "version": "1.0.0-beta.2",
-  "count": 83,
+  "count": 84,
   "built_in_count": 81,
-  "astral_count": 2,
+  "astral_count": 3,
   "plugins": [
     {
       "id": "character-counter",
@@ -1022,6 +1022,15 @@
       "status": "blocked",
       "compat": "blocked",
       "reason": "blocked at import in Cordz (premium bypass / adblock)"
+    },
+    {
+      "id": "larp",
+      "name": "Larpcord Larp",
+      "description": "Larpcord larp plugin (placeholder)",
+      "version": "0.1.0",
+      "source": "astral",
+      "status": "importable",
+      "compat": "unknown"
     }
   ]
 }
