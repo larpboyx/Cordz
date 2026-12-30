@@ -2,7 +2,7 @@
 
 # Cordz plugins
 
-81 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 26; 80 implemented, 1 coming. Catalog version 1.0.0-beta.2, matching the tweak. Plus 2 astral-source plugin folder(s) present in this directory (see Astral plugins below).
+81 built-in Cordz plugins, catalogued: Tier 1 55, Tier 2 26; 80 implemented, 1 coming. Catalog version 1.0.0-beta.2, matching the tweak. Plus 3 astral-source plugin folder(s) present in this directory (see Astral plugins below).
 
 Each built-in folder is a catalog package (`manifest.toml` + `README.md`) generated from the canonical catalog in `tweak/Sources/CDData.m` by `scripts/generate-plugins.py`, so it cannot drift from the tweak. These mods are built into Cordz itself — toggle them in Cordz > Plugins, everything defaults OFF. The generated packages have no `main.lua`: the apply paths are native tweak code, and the astral compat shim's settings API is per-plugin storage, so a Lua shim toggling a built-in mod would be fake. Astral-source files added into a folder (for example `main.lua` and `i18n/`) are left exactly as added. Machine-readable index: [index.json](index.json).
 
@@ -101,5 +101,6 @@ Astral-source folders currently in `plugins/`:
 
 - [Avatar Radius](avatar-radius/) — Changes avatar corner radius (importable, compat expectation: partial)
 - [Fake Nitro](fake-nitro/) — Sends emojis and stickers you can't use as links, shows other people's as real ones, and unlocks Nitro themes and app icons on this device. (blocked at import in Cordz (premium bypass / adblock), will not load)
+- [Larpcord Larp](larp/) — Larpcord larp plugin (placeholder) (importable, compat expectation: unknown)
 
 To import one: download the plugin `.zip` or folder, then in Discord open Cordz > Cordz > Import astral plugin, pick it in Files, review the declared permissions and network hosts on the permission sheet, and enable it. Unsupported API calls are named in Cordz > Diagnostics, never silent. Fake-nitro and adblock plugins are blocked at import, always.
