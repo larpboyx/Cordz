@@ -23,6 +23,14 @@ static UIColor *CDTileColor(void) { return CDGrey(@"#333333"); }
 static UIColor *CDMutedColor(void) { return CDGrey(@"#a2a2a2"); }
 static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
 
+// Gradient-backed view: CALayer has no autoresizingMask on iOS, so the
+// gradient lives in a view pinned by constraints and resizes with it.
+@interface CDGradientView : UIView
+@end
+@implementation CDGradientView
++ (Class)layerClass { return [CAGradientLayer class]; }
+@end
+
 @interface CDTextEditorViewController : UIViewController
 @property (nonatomic, copy) NSString *storageKey;
 @property (nonatomic, copy) NSString *hint;
@@ -1881,7 +1889,8 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
   sheet.view.layer.maskedCorners =
       kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
   sheet.view.clipsToBounds = YES;
-  CAGradientLayer *gradient = [CAGradientLayer layer];
+  CDGradientView *gradientView = [CDGradientView new];
+  CAGradientLayer *gradient = (CAGradientLayer *)gradientView.layer;
   gradient.colors = @[
     (id)[UIColor colorWithRed:0x20 / 255.0 green:0x20 / 255.0
                           blue:0x23 / 255.0 alpha:1].CGColor,
@@ -1891,10 +1900,18 @@ static UIColor *CDLightColor(void) { return CDGrey(@"#d4d4d4"); }
                           blue:0x17 / 255.0 alpha:1].CGColor,
   ];
   gradient.locations = @[ @0, @0.45, @1 ];
-  gradient.frame = sheet.view.bounds;
-  gradient.autoresizingMask =
-      kCALayerWidthSizable | kCALayerHeightSizable;
-  [sheet.view.layer insertSublayer:gradient atIndex:0];
+  gradientView.translatesAutoresizingMaskIntoConstraints = NO;
+  gradientView.userInteractionEnabled = NO;
+  [sheet.view insertSubview:gradientView atIndex:0];
+  [NSLayoutConstraint activateConstraints:@[
+    [gradientView.topAnchor constraintEqualToAnchor:sheet.view.topAnchor],
+    [gradientView.bottomAnchor
+        constraintEqualToAnchor:sheet.view.bottomAnchor],
+    [gradientView.leadingAnchor
+        constraintEqualToAnchor:sheet.view.leadingAnchor],
+    [gradientView.trailingAnchor
+        constraintEqualToAnchor:sheet.view.trailingAnchor],
+  ]];
   UIView *hairline = [UIView new];
   hairline.backgroundColor =
       [UIColor colorWithRed:0x47 / 255.0 green:0x47 / 255.0
