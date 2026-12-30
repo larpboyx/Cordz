@@ -983,10 +983,11 @@ static void CDCollectAccessibilityTexts(id element, NSInteger depth,
 }
 
 static UIView *CDBuildSettingsSection(CGFloat width) {
-  // Header + card, trimmed grey mockup: lowercase cordz section, #222222
-  // card radius 20, 62pt rows, 34pt grey icon tiles, hairlines inset 62.
-  CGFloat rowHeight = 62;
-  CGFloat headerHeight = 34;
+  // Match Discord's own Settings rows (Get Nitro / Account): dark grey
+  // card, plain white SF icons with no tiles, same row height, font,
+  // chevron and hairline inset, header styled like "Account Settings".
+  CGFloat rowHeight = 56;
+  CGFloat headerHeight = 36;
   NSArray *rows = @[
     @[ @"cordz", @"sparkles", @"cordz" ],
     @[ @"plugins", @"puzzlepiece.extension", @"plugins" ],
@@ -994,7 +995,7 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     @[ @"marketplace", @"storefront", @"marketplace" ],
     @[ @"updates", @"arrow.down.circle", @"updates" ],
   ];
-  CGFloat height = headerHeight + rowHeight * rows.count + 18;
+  CGFloat height = headerHeight + rowHeight * rows.count + 16;
   UIView *section = [[UIView alloc]
       initWithFrame:CGRectMake(0, 0, width, height)];
   section.tag = 0xC04D3;
@@ -1003,17 +1004,17 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
   section.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
   UILabel *header = [[UILabel alloc]
-      initWithFrame:CGRectMake(14, 0, width - 14, headerHeight)];
+      initWithFrame:CGRectMake(2, 0, width - 2, headerHeight)];
   header.text = @"cordz";
-  header.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-  header.textColor = [CDSettings colorFromHex:@"#a2a2a2"];
+  header.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+  header.textColor = [CDSettings colorFromHex:@"#f2f3f5"];
   header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
   [section addSubview:header];
 
   UIView *card = [[UIView alloc]
       initWithFrame:CGRectMake(0, headerHeight, width,
                                rowHeight * rows.count)];
-  card.backgroundColor = [CDSettings colorFromHex:@"#222222"];
+  card.backgroundColor = [CDSettings colorFromHex:@"#2c2c32"];
   card.layer.cornerRadius = 20;
   card.clipsToBounds = YES;
   card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -1029,22 +1030,15 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     [button addTarget:[CDSettings class]
                action:@selector(cdOpenMenuPageButton:)
      forControlEvents:UIControlEventTouchUpInside];
-    UIView *tile = [[UIView alloc]
-        initWithFrame:CGRectMake(14, (rowHeight - 34) / 2, 34, 34)];
-    tile.backgroundColor =
-        [[CDSettings colorFromHex:@"#a2a2a2"] colorWithAlphaComponent:0.16];
-    tile.layer.cornerRadius = 10;
-    tile.userInteractionEnabled = NO;
-    [button addSubview:tile];
     UIImageView *icon = [[UIImageView alloc]
         initWithImage:[UIImage systemImageNamed:row[1]]];
-    icon.tintColor = [CDSettings colorFromHex:@"#b5b5b5"];
+    icon.tintColor = UIColor.whiteColor;
     icon.contentMode = UIViewContentModeScaleAspectFit;
-    icon.frame = CGRectMake(20, (rowHeight - 22) / 2, 22, 22);
+    icon.frame = CGRectMake(16, (rowHeight - 24) / 2, 24, 24);
     icon.userInteractionEnabled = NO;
     [button addSubview:icon];
     UILabel *title = [[UILabel alloc]
-        initWithFrame:CGRectMake(62, 0, width - 62 - 36, rowHeight)];
+        initWithFrame:CGRectMake(54, 0, width - 54 - 36, rowHeight)];
     title.text = row[0];
     title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
     title.textColor = [CDSettings colorFromHex:@"#f3f3f3"];
@@ -1053,7 +1047,7 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     [button addSubview:title];
     UIImageView *chevron = [[UIImageView alloc]
         initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
-    chevron.tintColor = [CDSettings colorFromHex:@"#a2a2a2"];
+    chevron.tintColor = [CDSettings colorFromHex:@"#949ba4"];
     chevron.contentMode = UIViewContentModeScaleAspectFit;
     chevron.frame = CGRectMake(width - 30, (rowHeight - 16) / 2, 16, 16);
     chevron.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
@@ -1061,7 +1055,7 @@ static UIView *CDBuildSettingsSection(CGFloat width) {
     [button addSubview:chevron];
     if (index < (NSInteger)rows.count - 1) {
       UIView *separator = [[UIView alloc]
-          initWithFrame:CGRectMake(62, rowHeight - 0.5, width - 62 - 14, 0.5)];
+          initWithFrame:CGRectMake(54, rowHeight - 0.5, width - 54 - 16, 0.5)];
       separator.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
       separator.autoresizingMask = UIViewAutoresizingFlexibleWidth;
       separator.userInteractionEnabled = NO;
@@ -1099,37 +1093,57 @@ static UIView *CDInsertionParent(UIView *anchor, UIWindow *window) {
   return CDScrollAncestor(anchor) ?: anchor.superview;
 }
 
-static void CDShiftDown(UIView *parent, CGFloat fromY, CGFloat belowY,
-                        CGFloat amount, UIView *except) {
-  // Shift direct subviews starting in [fromY, belowY) down by amount.
-  // belowY = CGFLOAT_MAX for the first insertion; on re-layout only the
-  // views overlapping the section again are shifted, so this never
-  // double-shifts a settled layout.
-  BOOL shifted = NO;
+// Idempotent insertion bookkeeping. Phoenix relayouts its own views back
+// to their original frames over us; the old code then re-shifted only the
+// rows overlapping the section, which compressed every section below.
+// Instead record each shifted subview's original Y once and enforce
+// origY + sectionHeight on every scan: never accumulates, never partial,
+// lower sections keep their original spacing.
+static NSMapTable<UIView *, NSNumber *> *CDShiftedOrigY;
+static __weak UIView *CDShiftParent;
+static CGFloat CDShiftInsertY;
+static CGFloat CDShiftAmount;
+static CGFloat CDShiftOrigContentHeight;
+static CGFloat CDShiftOrigParentHeight;
+
+static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
+  if (!parent || parent != CDShiftParent || CDShiftAmount <= 0) return;
+  if (!CDShiftedOrigY)
+    CDShiftedOrigY = [NSMapTable weakToStrongObjectsMapTable];
   for (UIView *sub in parent.subviews) {
-    if (sub == except) continue;
-    if (sub.frame.origin.y >= fromY - 1 && sub.frame.origin.y < belowY) {
+    if (sub == section) continue;
+    NSNumber *orig = [CDShiftedOrigY objectForKey:sub];
+    if (!orig) {
+      // New row Phoenix added after insertion, in original coordinates:
+      // record and shift it once. Rows above the section stay untouched.
+      if (sub.frame.origin.y < CDShiftInsertY - 1) continue;
+      orig = @(sub.frame.origin.y);
+      [CDShiftedOrigY setObject:orig forKey:sub];
+    }
+    CGFloat wantY = orig.doubleValue + CDShiftAmount;
+    if (fabs(sub.frame.origin.y - wantY) > 0.5) {
       CGRect frame = sub.frame;
-      frame.origin.y += amount;
+      frame.origin.y = wantY;
       sub.frame = frame;
-      shifted = YES;
     }
   }
-  if (!shifted) return;
-  if ([parent isKindOfClass:UIScrollView.class]) {
-    UIScrollView *scroll = (UIScrollView *)parent;
-    CGSize size = scroll.contentSize;
-    size.height += amount;
-    scroll.contentSize = size;
-  } else {
-    CGRect frame = parent.frame;
-    frame.size.height += amount;
-    parent.frame = frame;
-    UIScrollView *scroll = CDScrollAncestor(parent);
-    if (scroll) {
+  UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
+      ? (UIScrollView *)parent : CDScrollAncestor(parent);
+  if (scroll && CDShiftOrigContentHeight > 0) {
+    CGFloat want = CDShiftOrigContentHeight + CDShiftAmount;
+    if (fabs(scroll.contentSize.height - want) > 0.5) {
       CGSize size = scroll.contentSize;
-      size.height += amount;
+      size.height = want;
       scroll.contentSize = size;
+    }
+  }
+  if (![parent isKindOfClass:UIScrollView.class] &&
+      CDShiftOrigParentHeight > 0) {
+    CGFloat want = CDShiftOrigParentHeight + CDShiftAmount;
+    if (fabs(parent.frame.size.height - want) > 0.5) {
+      CGRect frame = parent.frame;
+      frame.size.height = want;
+      parent.frame = frame;
     }
   }
 }
@@ -1139,34 +1153,40 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   if (!parent || parent == window) return NO;
   UIView *existing = CDSettingsSectionView;
   if (existing && existing.superview == parent) {
-    // Already in place. Phoenix may have relaid out over us: if the anchor
-    // overlaps the section again, shift the overlapping rows back down.
-    CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:parent];
-    if (anchorFrame.origin.y < CGRectGetMaxY(existing.frame) - 2 &&
-        anchorFrame.origin.y >= existing.frame.origin.y - 2)
-      CDShiftDown(parent, anchorFrame.origin.y,
-                  CGRectGetMaxY(existing.frame),
-                  existing.frame.size.height, existing);
+    // Already in place. Phoenix may have relaid out over us: re-enforce
+    // the recorded shift for every row below, not just overlapping ones.
+    CDEnforceSettingsShift(parent, existing);
     [parent bringSubviewToFront:existing];
     return YES;
   }
   if (existing) [existing removeFromSuperview]; // stale overlay/other parent
-  CGFloat width = parent.bounds.size.width - 32;
-  if (width < 200) width = window.bounds.size.width - 32;
+  // 16pt side margins against the window, not the (possibly already
+  // inset) parent, so the card lines up with Discord's own cards.
+  CGPoint parentOrigin = [parent convertPoint:CGPointZero toView:window];
+  CGFloat width = window.bounds.size.width - 32;
+  CGFloat sectionX = 16 - parentOrigin.x;
   UIView *section = CDBuildSettingsSection(width);
   CGRect anchorFrame = [anchor convertRect:anchor.bounds toView:parent];
-  // Direct child of parent that contains the anchor: shift from its top so
+  // Direct child of parent that contains the anchor: insert at its top so
   // a padded header container moves as one piece.
   UIView *child = anchor;
   while (child.superview && child.superview != parent)
     child = child.superview;
   CGFloat insertY = (child.superview == parent)
       ? child.frame.origin.y : anchorFrame.origin.y;
-  section.frame = CGRectMake(16, insertY, width,
+  section.frame = CGRectMake(sectionX, insertY, width,
                              section.frame.size.height);
-  CDShiftDown(parent, insertY, CGFLOAT_MAX, section.frame.size.height,
-              section);
+  // Record originals before shifting anything.
+  CDShiftParent = parent;
+  CDShiftInsertY = insertY;
+  CDShiftAmount = section.frame.size.height;
+  CDShiftedOrigY = [NSMapTable weakToStrongObjectsMapTable];
+  UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
+      ? (UIScrollView *)parent : CDScrollAncestor(parent);
+  CDShiftOrigContentHeight = scroll ? scroll.contentSize.height : 0;
+  CDShiftOrigParentHeight = parent.frame.size.height;
   [parent addSubview:section];
+  CDEnforceSettingsShift(parent, section);
   [parent bringSubviewToFront:section];
   CDSettingsSectionView = section;
   return YES;
@@ -1412,6 +1432,157 @@ static void CDSettingsEntryScan(void) {
   }
 }
 
+
+// ------------------------------------------------------- Phoenix gate
+// "No Access / This account does not have access to Phoenix. Switch back
+// to keep using Discord." Phoenix access is an experiment/rollout gate in
+// Discord's native code; an account outside the rollout (or one the
+// client tries Phoenix for, e.g. with Staff DevTools marking) gets this
+// dialog over a black screen and the only button leaves Phoenix. Cordz
+// cannot flip the native evaluator, so it dismisses the exact dialog
+// instead: presentation is dropped for a matching UIAlertController, and
+// a matching in-hierarchy card is hidden by the scan. Exact text match
+// only (title + body + Switch Back together), so normal alerts are
+// untouched. Runs regardless of Staff DevTools; safe mode pauses it.
+// Capped per launch so a gate that keeps re-presenting eventually stays
+// up with its Switch Back button rather than trapping on black.
+static NSInteger CDPhoenixGateDismissals;
+
+static BOOL CDIsPhoenixGateText(NSString *title, NSString *body) {
+  return [CDNormalizeText(title) isEqualToString:@"No Access"] &&
+      [body containsString:@"does not have access to Phoenix"];
+}
+
+static BOOL CDPhoenixGateShouldDismiss(void) {
+  return !CDSafeMode && CDPhoenixGateDismissals < 5;
+}
+
+static void CDPhoenixGateDismissed(NSString *how) {
+  CDPhoenixGateDismissals++;
+  [CDSettings.shared bumpCounter:@"phoenix-gate.dismissed"];
+  CDLog([NSString stringWithFormat:@"phoenix gate dismissed (%@)", how]);
+}
+
+// Collect every text in a subtree (bounded), reusing the settings scan's
+// surfaces so Phoenix-rendered labels are seen the same way.
+static void CDCollectSubtreeTexts(UIView *view, NSMutableSet<NSString *> *out,
+                                  NSInteger *budget) {
+  if (!view || *budget <= 0) return;
+  (*budget)--;
+  NSMutableArray<NSString *> *texts = [NSMutableArray array];
+  CDCollectTexts(view, texts);
+  if (view.isAccessibilityElement || view.accessibilityElements.count) {
+    NSInteger axBudget = 40;
+    CDCollectAccessibilityTexts(view, 0, &axBudget, texts);
+  }
+  for (NSString *text in texts)
+    if (text.length) [out addObject:text];
+  for (UIView *sub in view.subviews)
+    CDCollectSubtreeTexts(sub, out, budget);
+}
+
+static BOOL CDTextsArePhoenixGate(NSSet<NSString *> *texts) {
+  BOOL title = NO, body = NO, button = NO;
+  for (NSString *text in texts) {
+    if ([text isEqualToString:@"No Access"]) title = YES;
+    else if ([text containsString:@"does not have access to Phoenix"])
+      body = YES;
+    else if ([text isEqualToString:@"Switch Back"]) button = YES;
+  }
+  return title && body && button;
+}
+
+static void CDPhoenixGateScan(void) {
+  if (!CDPhoenixGateShouldDismiss() || CDMenuOpen) return;
+  @try {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+      if (![scene isKindOfClass:UIWindowScene.class] ||
+          scene.activationState != UISceneActivationStateForegroundActive)
+        continue;
+      for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+        if (window.hidden) continue;
+        // Smallest subtree containing all three exact texts is the card;
+        // never hide the window or a full-screen container.
+        __block UIView *card = nil;
+        __block CGFloat cardArea = CGFLOAT_MAX;
+        NSMutableArray *stack = [NSMutableArray arrayWithObject:window];
+        NSInteger budget = 3000;
+        while (stack.count && budget-- > 0) {
+          UIView *view = stack.lastObject;
+          [stack removeLastObject];
+          if (view != window && !view.hidden && view.alpha > 0.01 &&
+              view.tag != 0xC04D3 && view.tag != 0xC04D2) {
+            CGFloat area = view.bounds.size.width * view.bounds.size.height;
+            CGFloat windowArea =
+                window.bounds.size.width * window.bounds.size.height;
+            if (area > 0 && area < cardArea && area < windowArea * 0.9) {
+              NSMutableSet<NSString *> *texts = [NSMutableSet set];
+              NSInteger textBudget = 400;
+              CDCollectSubtreeTexts(view, texts, &textBudget);
+              if (CDTextsArePhoenixGate(texts)) {
+                card = view;
+                cardArea = area;
+              }
+            }
+          }
+          for (UIView *sub in view.subviews) [stack addObject:sub];
+        }
+        if (!card) continue;
+        // Presented as its own controller: dismiss properly. Otherwise
+        // hide the card and make sure nothing it covered stays blocked.
+        UIViewController *owner = nil;
+        for (UIView *v = card; v; v = v.superview) {
+          UIResponder *next = v.nextResponder;
+          if ([next isKindOfClass:UIViewController.class] &&
+              ((UIViewController *)next).view == v) {
+            owner = (UIViewController *)next;
+            break;
+          }
+        }
+        if (owner && owner.presentingViewController) {
+          [owner dismissViewControllerAnimated:NO completion:nil];
+          CDPhoenixGateDismissed(@"presented");
+        } else {
+          card.hidden = YES;
+          card.userInteractionEnabled = NO;
+          CDPhoenixGateDismissed(@"card hidden");
+        }
+        return;
+      }
+    }
+  } @catch (NSException *e) {
+    CDLog([NSString stringWithFormat:@"phoenix gate scan failed: %@",
+           e.reason]);
+  }
+}
+
+@interface UIViewController (CordzPhoenixGate)
+- (void)cd_presentViewController:(UIViewController *)vc
+                        animated:(BOOL)animated
+                      completion:(void (^)(void))completion;
+@end
+
+@implementation UIViewController (CordzPhoenixGate)
+- (void)cd_presentViewController:(UIViewController *)vc
+                        animated:(BOOL)animated
+                      completion:(void (^)(void))completion {
+  if (CDPhoenixGateShouldDismiss() &&
+      [vc isKindOfClass:UIAlertController.class]) {
+    UIAlertController *alert = (UIAlertController *)vc;
+    BOOL switchBack = NO;
+    for (UIAlertAction *action in alert.actions)
+      if ([CDNormalizeText(action.title) isEqualToString:@"Switch Back"])
+        switchBack = YES;
+    if (switchBack && CDIsPhoenixGateText(alert.title, alert.message)) {
+      CDPhoenixGateDismissed(@"alert dropped");
+      if (completion) completion();
+      return;
+    }
+  }
+  [self cd_presentViewController:vc animated:animated completion:completion];
+}
+@end
+
 static void CDPictureInPictureScan(void) {
   if (!CDOn(@"picture-in-picture")) return;
   UIWindow *window = CDKeyWindow();
@@ -1505,6 +1676,10 @@ void CDFeaturesInstall(void) {
                             @selector(viewDidAppear:),
                             @selector(cd_viewDidAppear:));
     CDHookState[@"settingsScan"] = @(layout && appear);
+    BOOL gate = CDSwizzle(UIViewController.class,
+                          @selector(presentViewController:animated:completion:),
+                          @selector(cd_presentViewController:animated:completion:));
+    CDHookState[@"phoenixGate"] = @(gate);
     CDModsInstall();
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
            net, shake, CDSafeMode]);
@@ -1530,6 +1705,7 @@ void CDFeaturesInstall(void) {
     CDStage = 2;
     CDScanApply();
     CDSettingsEntryScan();
+    CDPhoenixGateScan();
     CDPictureInPictureScan();
     if (!CDMenuOpen) CDModsApply();
   }];
@@ -1553,6 +1729,9 @@ NSString *CDFeaturesDiagnostics(void) {
        CDSettingsDetectedState ? @"yes" : @"no",
        CDSettingsInsertedState ? @"yes" : @"no",
        CDPillShownState ? @"yes" : @"no"];
+  [out appendFormat:@"Phoenix gate dismissals this launch: %ld "
+       @"(phoenix-gate.dismissed in counters)\n",
+       (long)CDPhoenixGateDismissals];
   [out appendFormat:@"Staff DevTools: %@ (meMarked/readyMarked in "
        @"counters; needs relaunch after toggling)\n",
        [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"]
