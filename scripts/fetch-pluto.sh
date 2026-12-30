@@ -84,6 +84,33 @@ for rel, old, new in edits:
     else:
         sys.exit(f"fetch-pluto: expected text not found in {rel}; "
                  "upstream changed, update the ostream patch")
+
+# ostream::write needs basic_ostream defined, not just forward-declared.
+# ObfusString.hpp only had <string>/<string_view> (the << overload compiled
+# on the forward declaration; .write does not), and Oid.cpp relied on
+# <istream> dragging <ostream> in. The other rewritten files already
+# include <ostream>/<iostream>/<fstream>/<sstream> directly.
+includes = [
+    ("src/vendor/Soup/soup/ObfusString.hpp",
+     "#include <string>\n",
+     "#include <ostream> // basic_ostream for os.write (Cordz patch)\n"
+     "#include <string>\n"),
+    ("src/vendor/Soup/soup/Oid.cpp",
+     "#include <istream>\n",
+     "#include <istream>\n"
+     "#include <ostream> // basic_ostream for os.write (Cordz patch)\n"),
+]
+for rel, anchor, new in includes:
+    p = dest / rel
+    text = p.read_text()
+    if "#include <ostream>" in text:
+        print(f"already patched {rel}: <ostream> include")
+    elif anchor in text:
+        p.write_text(text.replace(anchor, new, 1))
+        print(f"patched {rel}: added <ostream> include")
+    else:
+        sys.exit(f"fetch-pluto: include anchor not found in {rel}; "
+                 "upstream changed, update the ostream patch")
 PYEOF
 }
 
