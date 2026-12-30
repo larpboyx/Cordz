@@ -3,7 +3,7 @@
 id = "favorite-emoji-first"
 name = "FavoriteEmojiFirst"
 description = "Favourite emoji first in autocomplete."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 1
 status = "implemented"
 icon = "star.circle"

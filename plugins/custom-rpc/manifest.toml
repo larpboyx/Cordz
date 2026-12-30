@@ -3,7 +3,7 @@
 id = "custom-rpc"
 name = "CustomRPC"
 description = "Custom Rich Presence on your profile."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 2
 status = "implemented"
 icon = "gamecontroller"

@@ -3,7 +3,7 @@
 id = "music-rich-presence"
 name = "MusicRichPresence"
 description = "Last.fm now-playing as your Discord presence."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 2
 status = "implemented"
 icon = "headphones"

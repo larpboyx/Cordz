@@ -782,6 +782,35 @@
   [self.stack addArrangedSubview:card];
 
   [self.stack addArrangedSubview:
+      [self label:@"DEVELOPER" size:12 weight:UIFontWeightBold alpha:0.5]];
+  UIView *devCard = [self card];
+  UIStackView *devInner = [self cardStack:devCard];
+  UIStackView *staffRow = [UIStackView new];
+  staffRow.axis = UILayoutConstraintAxisHorizontal;
+  staffRow.spacing = 12;
+  staffRow.alignment = UIStackViewAlignmentCenter;
+  UIStackView *staffTexts = [UIStackView new];
+  staffTexts.axis = UILayoutConstraintAxisVertical;
+  staffTexts.spacing = 3;
+  [staffTexts addArrangedSubview:
+      [self label:@"Staff DevTools" size:15
+           weight:UIFontWeightSemibold alpha:1]];
+  [staffTexts addArrangedSubview:
+      [self label:@"Unlocks Discord's internal staff tools. Marks your "
+                  @"account as staff on this device only; relaunch "
+                  @"Discord after toggling."
+             size:13 weight:UIFontWeightRegular alpha:0.7]];
+  [staffRow addArrangedSubview:staffTexts];
+  UISwitch *staff = [UISwitch new];
+  staff.on = [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"];
+  staff.onTintColor = CDSettings.shared.accentColor;
+  [staff addTarget:self action:@selector(toggleStaffDevTools:)
+      forControlEvents:UIControlEventValueChanged];
+  [staffRow addArrangedSubview:staff];
+  [devInner addArrangedSubview:staffRow];
+  [self.stack addArrangedSubview:devCard];
+
+  [self.stack addArrangedSubview:
       [self label:@"DIAGNOSTICS" size:12 weight:UIFontWeightBold alpha:0.5]];
   UIView *diagCard = [self card];
   UIStackView *diagInner = [self cardStack:diagCard];
@@ -822,6 +851,13 @@
       forControlEvents:UIControlEventTouchUpInside];
   [aboutInner addArrangedSubview:reset];
   [self.stack addArrangedSubview:aboutCard];
+}
+
+- (void)toggleStaffDevTools:(UISwitch *)sender {
+  [CDSettings.shared setBool:sender.on forKey:@"cordz.dev.staffDevTools"];
+  CDShowToast(sender.on
+      ? @"Staff DevTools on. Relaunch Discord to apply."
+      : @"Staff DevTools off. Relaunch Discord to restore.");
 }
 
 - (void)toggleForceSafeMode:(UISwitch *)sender {

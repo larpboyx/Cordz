@@ -3,7 +3,7 @@
 id = "better-folders"
 name = "BetterFolders"
 description = "Server counts on folder labels in the rail."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 2
 status = "implemented"
 icon = "folder"

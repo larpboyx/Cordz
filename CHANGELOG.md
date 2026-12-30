@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0-beta.4
+
+Staff DevTools, original Cordz implementation (astral is the reference
+for what the surface is; no astral code copied, astral is AGPL-3.0).
+
+- New Developer section on the Cordz page with a Staff DevTools toggle,
+  default OFF, persisted as cordz.dev.staffDevTools. While on, Cordz
+  marks the signed-in user with the staff flag bit locally: the
+  GET /users/@me response and the gateway READY payload get the bit
+  OR-ed into flags and public_flags before Discord parses them, and the
+  gateway socket drops its compress= item so READY arrives readable.
+  Nothing is sent to Discord; toggle off and relaunch to restore.
+- Relaunch required after toggling (toast + in-menu note). Safe mode
+  pauses it like other hooks. Diagnostics shows Staff DevTools state
+  plus staff-devtools.meMarked / readyMarked / skipped counters, so a
+  screenshot names which path fired.
+
 ## 1.0.0-beta.3
 
 Settings entry fixed: Cordz was not appearing in Discord Settings.

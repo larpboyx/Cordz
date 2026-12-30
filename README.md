@@ -11,7 +11,7 @@
 <br />
 
 [![Stars](https://img.shields.io/github/stars/dmanase2030/Cordz?style=for-the-badge&labelColor=0c0c0c&color=ff6fb5)](https://github.com/dmanase2030/Cordz/stargazers)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.3-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.4-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
 [![Plugins](https://img.shields.io/badge/built--in_plugins-81-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](plugins/README.md)
 [![Platform](https://img.shields.io/badge/platform-iOS-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
@@ -50,7 +50,7 @@ Cordz will never ship fake Nitro, ad blocking, premium spoofing or paywall remov
 
 ### Installation
 
-Cordz is in beta: the current version is **1.0.0-beta.3**. There is no public download yet; builds are made from this repository.
+Cordz is in beta: the current version is **1.0.0-beta.4**. There is no public download yet; builds are made from this repository.
 
 | Platform | Package |
 | --- | --- |
@@ -61,7 +61,7 @@ To build the sideload IPA:
 
 1. CircleCI > Cordz > **Trigger Pipeline** on branch `main` — a fresh trigger, not Rerun.
 2. Add parameter `ipa_url` = direct link to your decrypted Discord IPA. Optional `bundle_id` bakes in your certificate's App ID.
-3. Download `cordz-1.0.0-beta.3.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
+3. Download `cordz-1.0.0-beta.4.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
 4. Open Discord: What's New should show on first load, and a shake opens Cordz. Screenshot the menu and Cordz > Diagnostics and send both back.
 
 No `ipa_url` means checks only: static checks on Linux, no Mac credits spent.
@@ -122,7 +122,7 @@ No license has been set for Cordz yet. Until one is added, all rights are reserv
 
 ### Acknowledgements
 
-- [astral](https://github.com/astral-app/astral) — the reference for the settings layout and the public plugin format; Cordz's compatibility layer is clean-room code, and astral itself is AGPL-3.0.
+- [astral](https://github.com/astral-app/astral) — the reference for the settings layout, the public plugin format and what Staff DevTools unlocks; Cordz's compatibility layer is clean-room code, and astral itself is AGPL-3.0.
 - [Vencord](https://github.com/Vendicated/Vencord) — mod ideas from its public plugin catalog; original Cordz implementations.
 - [Pluto](https://github.com/PlutoLang/Pluto) — the Lua runtime, MIT license.
 - Menu layout: Dieu's approved Cordz mockup.

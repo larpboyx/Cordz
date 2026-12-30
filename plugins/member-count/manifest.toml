@@ -3,7 +3,7 @@
 id = "member-count"
 name = "MemberCount"
 description = "Online, total and in-voice counts for servers."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 1
 status = "implemented"
 icon = "person.3"

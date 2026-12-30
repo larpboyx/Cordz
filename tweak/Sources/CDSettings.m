@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.3";
+NSString *const CDVersion = @"1.0.0-beta.4";
 
 @implementation CDSettings
 
@@ -13,6 +13,11 @@ NSString *const CDVersion = @"1.0.0-beta.3";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.4" : @[
+      @{@"icon" : @"hammer.fill",
+        @"title" : @"Staff DevTools",
+        @"description" : @"New Developer toggle on the Cordz page: unlocks Discord's internal staff tools by marking your account as staff on this device only. Relaunch Discord after toggling; Diagnostics counts each mark."},
+    ],
     @"1.0.0-beta.3" : @[
       @{@"icon" : @"gearshape.fill",
         @"title" : @"Cordz in Discord Settings",

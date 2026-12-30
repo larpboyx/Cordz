@@ -3,7 +3,7 @@
 id = "force-owner-crown"
 name = "ForceOwnerCrown"
 description = "Owner crown next to usernames, even in large servers."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 1
 status = "implemented"
 icon = "crown"

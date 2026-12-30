@@ -3,7 +3,7 @@
 id = "edit-users"
 name = "EditUsers"
 description = "Rename how users appear in your client."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 2
 status = "implemented"
 icon = "person.crop.circle.badge.pencil"

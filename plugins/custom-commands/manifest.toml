@@ -3,7 +3,7 @@
 id = "custom-commands"
 name = "CustomCommands"
 description = "Local slash commands and tags you define."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 1
 status = "implemented"
 icon = "command"

@@ -4,11 +4,11 @@ Now Playing pill; tap to insert, presence while it plays.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.3
+- Version: 1.0.0-beta.4
 - Icon: SF Symbol `music.note`
 - Permissions used: `gateway.send`, `ui.toasts`
 
-Implemented in Cordz 1.0.0-beta.3. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.4. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

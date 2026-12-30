@@ -3,7 +3,7 @@
 id = "no-pending-count"
 name = "NoPendingCount"
 description = "Hides friend and message request ping counts."
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.4"
 tier = 1
 status = "implemented"
 icon = "bell.slash.fill"

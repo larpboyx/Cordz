@@ -29,6 +29,99 @@ static BOOL CDOn(NSString *modID) {
   return !CDSafeMode && [CDSettings.shared modEnabled:modID];
 }
 
+// Staff DevTools (original Cordz implementation; astral is the reference
+// for what the surface is). Discord's client shows its internal staff
+// tools when the signed-in user's flags carry the staff bit, so while
+// this is on Cordz marks the current user locally: the GET /users/@me
+// response and the gateway READY payload get the bit OR-ed into flags
+// and public_flags before Discord parses them. Nothing is sent to
+// Discord; turning it off and relaunching restores the real flags.
+static BOOL CDStaffDevToolsOn(void) {
+  return !CDSafeMode &&
+      [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"];
+}
+
+static BOOL CDMarkStaffUser(NSMutableDictionary *user) {
+  if (![user isKindOfClass:NSMutableDictionary.class] || !user[@"id"])
+    return NO;
+  for (NSString *field in @[ @"flags", @"public_flags" ]) {
+    long long flags = [user[field] isKindOfClass:NSNumber.class]
+        ? [user[field] longLongValue] : 0;
+    user[field] = @(flags | 1);
+  }
+  return YES;
+}
+
+static NSData *CDStaffMarkedMeData(NSURLRequest *request, NSData *data) {
+  if (!CDStaffDevToolsOn() || !data.length) return data;
+  NSString *host = request.URL.host.lowercaseString ?: @"";
+  if (![host containsString:@"discord"] ||
+      ![request.URL.path hasSuffix:@"/users/@me"] ||
+      (request.HTTPMethod.length &&
+       ![request.HTTPMethod isEqualToString:@"GET"]))
+    return data;
+  @try {
+    id json = [NSJSONSerialization JSONObjectWithData:data
+        options:NSJSONReadingMutableContainers error:nil];
+    if (!CDMarkStaffUser(json)) {
+      [CDSettings.shared bumpCounter:@"staff-devtools.meSkipped"];
+      return data;
+    }
+    NSData *marked = [NSJSONSerialization dataWithJSONObject:json
+        options:0 error:nil];
+    if (!marked) return data;
+    [CDSettings.shared bumpCounter:@"staff-devtools.meMarked"];
+    return marked;
+  } @catch (NSException *e) {
+    [CDSettings.shared bumpCounter:@"staff-devtools.meSkipped"];
+    return data;
+  }
+}
+
+static NSString *CDStaffMarkedReady(NSString *text) {
+  if (!CDStaffDevToolsOn() || ![text containsString:@"\"READY\""])
+    return text;
+  @try {
+    id json = [NSJSONSerialization
+        JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding]
+        options:NSJSONReadingMutableContainers error:nil];
+    if (![json isKindOfClass:NSMutableDictionary.class] ||
+        ![json[@"t"] isEqualToString:@"READY"])
+      return text;
+    if (!CDMarkStaffUser(json[@"d"][@"user"])) {
+      [CDSettings.shared bumpCounter:@"staff-devtools.readySkipped"];
+      return text;
+    }
+    NSData *marked = [NSJSONSerialization dataWithJSONObject:json
+        options:0 error:nil];
+    if (!marked) return text;
+    [CDSettings.shared bumpCounter:@"staff-devtools.readyMarked"];
+    return [[NSString alloc] initWithData:marked
+                                 encoding:NSUTF8StringEncoding] ?: text;
+  } @catch (NSException *e) {
+    [CDSettings.shared bumpCounter:@"staff-devtools.readySkipped"];
+    return text;
+  }
+}
+
+// READY only arrives readable on an uncompressed gateway, so while Staff
+// DevTools is on, drop the compress= query item from gateway sockets.
+static NSURL *CDGatewayURL(NSURL *url) {
+  if (!CDStaffDevToolsOn() || !url) return url;
+  NSURLComponents *parts =
+      [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];
+  NSMutableArray *items = [NSMutableArray array];
+  BOOL dropped = NO;
+  for (NSURLQueryItem *item in parts.queryItems ?: @[]) {
+    if ([item.name isEqualToString:@"compress"]) { dropped = YES; continue; }
+    [items addObject:item];
+  }
+  if (!dropped) return url;
+  parts.queryItems = items.count ? items : nil;
+  [CDSettings.shared bumpCounter:@"staff-devtools.gatewayUncompressed"];
+  return parts.URL ?: url;
+}
+
 void CDShowToast(NSString *message) {
   dispatch_async(dispatch_get_main_queue(), ^{
     UIWindow *window = nil;
@@ -326,7 +419,8 @@ static void (^CDWrapCompletion(NSURLRequest *request,
       @try { CDModsObserveResponse(request, data, response, error, startedAt); }
       @catch (NSException *e) { CDLog(e.reason ?: @"observe failed"); }
     }
-    if (handler) handler(data, response, error);
+    NSData *delivered = error ? data : CDStaffMarkedMeData(request, data);
+    if (handler) handler(delivered, response, error);
   };
 }
 
@@ -358,12 +452,20 @@ static void (^CDWrapCompletion(NSURLRequest *request,
                       completionHandler:CDWrapCompletion(next, handler)];
 }
 - (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url {
-  NSURLSessionWebSocketTask *task = [self cd_webSocketTaskWithURL:url];
+  NSURLSessionWebSocketTask *task =
+      [self cd_webSocketTaskWithURL:CDGatewayURL(url)];
   if ([url.host containsString:@"discord"]) CDModsCaptureGatewayTask(task);
   return task;
 }
 - (NSURLSessionWebSocketTask *)cd_webSocketTaskWithRequest:(NSURLRequest *)request {
-  NSURLSessionWebSocketTask *task = [self cd_webSocketTaskWithRequest:request];
+  NSURLRequest *next = request;
+  NSURL *stripped = CDGatewayURL(request.URL);
+  if (stripped && ![stripped isEqual:request.URL]) {
+    NSMutableURLRequest *mutable = [request mutableCopy];
+    mutable.URL = stripped;
+    next = mutable;
+  }
+  NSURLSessionWebSocketTask *task = [self cd_webSocketTaskWithRequest:next];
   if ([request.URL.host containsString:@"discord"])
     CDModsCaptureGatewayTask(task);
   return task;
@@ -391,9 +493,15 @@ static void (^CDWrapCompletion(NSURLRequest *request,
     (void (^)(NSURLSessionWebSocketMessage *, NSError *))handler {
   [self cd_receiveMessageWithCompletionHandler:
       ^(NSURLSessionWebSocketMessage *message, NSError *error) {
-    if (!CDSafeMode && message.string)
+    NSURLSessionWebSocketMessage *delivered = message;
+    if (!CDSafeMode && message.string) {
       CDModsObserveGatewayReceive(message.string);
-    if (handler) handler(message, error);
+      NSString *marked = CDStaffMarkedReady(message.string);
+      if (![marked isEqualToString:message.string])
+        delivered = [[NSURLSessionWebSocketMessage alloc]
+            initWithString:marked];
+    }
+    if (handler) handler(delivered, error);
   }];
 }
 @end
@@ -1168,6 +1276,10 @@ NSString *CDFeaturesDiagnostics(void) {
        CDSettingsDetectedState ? @"yes" : @"no",
        CDSettingsInsertedState ? @"yes" : @"no",
        CDPillShownState ? @"yes" : @"no"];
+  [out appendFormat:@"Staff DevTools: %@ (meMarked/readyMarked in "
+       @"counters; needs relaunch after toggling)\n",
+       [CDSettings.shared boolForKey:@"cordz.dev.staffDevTools"]
+           ? @"ON" : @"off"];
   [out appendFormat:@"Settings entry last state: %@\n",
        CDSettingsMissReason ?: @"unknown"];
   [out appendFormat:@"Tier 1 mods: %lu/%lu implemented, %lu coming\n",
