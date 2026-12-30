@@ -18,6 +18,9 @@ Settings entry fixed: Cordz was not appearing in Discord Settings.
 - Diagnostics shows Settings entry detected/inserted/pill plus the last
   state/miss reason, with settingsDetected/settingsInserted/pillShown
   counters.
+- What's New sheet restyled to Dieu's grey mockup: gradient sheet,
+  grabber, centered title, card rows with grey icon tiles, light
+  Continue button.
 
 ## 1.0.0-beta.2
 

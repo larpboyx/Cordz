@@ -850,36 +850,138 @@
 + (void)presentWhatsNewFrom:(UIViewController *)presenter {
   NSArray *items = [CDSettings changelog][CDVersion];
   if (!items.count || !presenter) return;
+  // Grey polish style, matching Dieu's mockup 1-1: gradient sheet, grabber,
+  // centered title, card rows with grey icon tiles, light Continue button.
   UIViewController *sheet = [UIViewController new];
-  sheet.view.backgroundColor = CDSettings.shared.backgroundColor;
+  sheet.view.backgroundColor =
+      [UIColor colorWithRed:0x15 / 255.0 green:0x15 / 255.0
+                       blue:0x17 / 255.0 alpha:1];
+  sheet.view.layer.cornerRadius = 26;
+  sheet.view.layer.maskedCorners =
+      kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+  sheet.view.clipsToBounds = YES;
+  CAGradientLayer *gradient = [CAGradientLayer layer];
+  gradient.colors = @[
+    (id)[UIColor colorWithRed:0x20 / 255.0 green:0x20 / 255.0
+                          blue:0x23 / 255.0 alpha:1].CGColor,
+    (id)[UIColor colorWithRed:0x15 / 255.0 green:0x15 / 255.0
+                          blue:0x17 / 255.0 alpha:1].CGColor,
+    (id)[UIColor colorWithRed:0x15 / 255.0 green:0x15 / 255.0
+                          blue:0x17 / 255.0 alpha:1].CGColor,
+  ];
+  gradient.locations = @[ @0, @0.45, @1 ];
+  gradient.frame = sheet.view.bounds;
+  gradient.autoresizingMask =
+      kCALayerWidthSizable | kCALayerHeightSizable;
+  [sheet.view.layer insertSublayer:gradient atIndex:0];
+  UIView *hairline = [UIView new];
+  hairline.backgroundColor =
+      [UIColor colorWithRed:0x47 / 255.0 green:0x47 / 255.0
+                       blue:0x4c / 255.0 alpha:1];
+  hairline.translatesAutoresizingMaskIntoConstraints = NO;
+  [sheet.view addSubview:hairline];
+  [NSLayoutConstraint activateConstraints:@[
+    [hairline.topAnchor constraintEqualToAnchor:sheet.view.topAnchor],
+    [hairline.leadingAnchor constraintEqualToAnchor:sheet.view.leadingAnchor],
+    [hairline.trailingAnchor constraintEqualToAnchor:sheet.view.trailingAnchor],
+    [hairline.heightAnchor constraintEqualToConstant:1],
+  ]];
+
   UIStackView *stack = [UIStackView new];
   stack.axis = UILayoutConstraintAxisVertical;
-  stack.spacing = 16;
+  stack.spacing = 8;
   stack.translatesAutoresizingMaskIntoConstraints = NO;
   [sheet.view addSubview:stack];
   [NSLayoutConstraint activateConstraints:@[
-    [stack.topAnchor constraintEqualToAnchor:sheet.view.safeAreaLayoutGuide.topAnchor constant:28],
-    [stack.leadingAnchor constraintEqualToAnchor:sheet.view.leadingAnchor constant:24],
-    [stack.trailingAnchor constraintEqualToAnchor:sheet.view.trailingAnchor constant:-24],
+    [stack.topAnchor
+        constraintEqualToAnchor:sheet.view.safeAreaLayoutGuide.topAnchor
+                       constant:12],
+    [stack.leadingAnchor constraintEqualToAnchor:sheet.view.leadingAnchor
+                                        constant:20],
+    [stack.trailingAnchor constraintEqualToAnchor:sheet.view.trailingAnchor
+                                         constant:-20],
+    [stack.bottomAnchor
+        constraintLessThanOrEqualToAnchor:sheet.view.safeAreaLayoutGuide
+                                              .bottomAnchor
+                                 constant:-20],
   ]];
+
+  UIView *grabberWrap = [UIView new];
+  UIView *grabber = [UIView new];
+  grabber.backgroundColor = [UIColor colorWithWhite:1 alpha:0.30];
+  grabber.layer.cornerRadius = 2.5;
+  grabber.translatesAutoresizingMaskIntoConstraints = NO;
+  [grabberWrap addSubview:grabber];
+  [NSLayoutConstraint activateConstraints:@[
+    [grabber.widthAnchor constraintEqualToConstant:36],
+    [grabber.heightAnchor constraintEqualToConstant:5],
+    [grabber.centerXAnchor constraintEqualToAnchor:grabberWrap.centerXAnchor],
+    [grabber.topAnchor constraintEqualToAnchor:grabberWrap.topAnchor],
+    [grabber.bottomAnchor constraintEqualToAnchor:grabberWrap.bottomAnchor],
+  ]];
+  [stack addArrangedSubview:grabberWrap];
+  [stack setCustomSpacing:20 afterView:grabberWrap];
+
   UILabel *title = [UILabel new];
   title.text = [NSString stringWithFormat:@"What's New in Cordz %@",
                    [CDSettings versionLabel]];
-  title.font = [UIFont systemFontOfSize:26 weight:UIFontWeightBold];
+  title.font = [UIFont systemFontOfSize:28 weight:UIFontWeightBold];
   title.textColor = UIColor.whiteColor;
+  title.textAlignment = NSTextAlignmentCenter;
   title.numberOfLines = 0;
   [stack addArrangedSubview:title];
+  [stack setCustomSpacing:20 afterView:title];
+
   for (NSDictionary *item in items) {
+    UIView *card = [UIView new];
+    card.backgroundColor =
+        [UIColor colorWithRed:0x22 / 255.0 green:0x22 / 255.0
+                         blue:0x25 / 255.0 alpha:1];
+    card.layer.cornerRadius = 16;
+    card.layer.borderWidth = 1;
+    card.layer.borderColor =
+        [UIColor colorWithRed:0x32 / 255.0 green:0x32 / 255.0
+                         blue:0x36 / 255.0 alpha:1].CGColor;
     UIStackView *row = [UIStackView new];
     row.axis = UILayoutConstraintAxisHorizontal;
-    row.spacing = 14;
+    row.spacing = 12;
     row.alignment = UIStackViewAlignmentTop;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:row];
+    [NSLayoutConstraint activateConstraints:@[
+      [row.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+      [row.bottomAnchor constraintEqualToAnchor:card.bottomAnchor
+                                       constant:-14],
+      [row.leadingAnchor constraintEqualToAnchor:card.leadingAnchor
+                                        constant:14],
+      [row.trailingAnchor constraintEqualToAnchor:card.trailingAnchor
+                                         constant:-14],
+    ]];
+    UIView *tile = [UIView new];
+    tile.backgroundColor =
+        [UIColor colorWithRed:0x38 / 255.0 green:0x38 / 255.0
+                         blue:0x3d / 255.0 alpha:1];
+    tile.layer.cornerRadius = 12;
+    [tile.widthAnchor constraintEqualToConstant:40].active = YES;
+    [tile.heightAnchor constraintEqualToConstant:40].active = YES;
+    UIImageSymbolConfiguration *symbolConfig = [UIImageSymbolConfiguration
+        configurationWithPointSize:22 weight:UIImageSymbolWeightSemibold];
     UIImageView *icon = [[UIImageView alloc]
-        initWithImage:[UIImage systemImageNamed:item[@"icon"]]];
-    icon.tintColor = CDSettings.shared.accentColor;
-    [icon.widthAnchor constraintEqualToConstant:30].active = YES;
-    [icon.heightAnchor constraintEqualToConstant:30].active = YES;
-    [row addArrangedSubview:icon];
+        initWithImage:[UIImage systemImageNamed:item[@"icon"]
+                              withConfiguration:symbolConfig]];
+    icon.tintColor =
+        [UIColor colorWithRed:0xf4 / 255.0 green:0xf4 / 255.0
+                         blue:0xf5 / 255.0 alpha:1];
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    icon.translatesAutoresizingMaskIntoConstraints = NO;
+    [tile addSubview:icon];
+    [NSLayoutConstraint activateConstraints:@[
+      [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
+      [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+      [icon.widthAnchor constraintLessThanOrEqualToConstant:26],
+      [icon.heightAnchor constraintLessThanOrEqualToConstant:26],
+    ]];
+    [row addArrangedSubview:tile];
     UIStackView *texts = [UIStackView new];
     texts.axis = UILayoutConstraintAxisVertical;
     texts.spacing = 3;
@@ -887,30 +989,44 @@
     itemTitle.text = item[@"title"];
     itemTitle.font = [UIFont systemFontOfSize:17 weight:UIFontWeightBold];
     itemTitle.textColor = UIColor.whiteColor;
+    itemTitle.numberOfLines = 0;
     [texts addArrangedSubview:itemTitle];
     UILabel *itemBody = [UILabel new];
-    itemBody.text = item[@"description"];
-    itemBody.font = [UIFont systemFontOfSize:14];
-    itemBody.textColor = [UIColor colorWithWhite:1 alpha:0.7];
+    NSMutableParagraphStyle *paragraph = [NSMutableParagraphStyle new];
+    paragraph.lineHeightMultiple = 1.45;
+    itemBody.attributedText = [[NSAttributedString alloc]
+        initWithString:item[@"description"] ?: @""
+            attributes:@{
+              NSParagraphStyleAttributeName : paragraph,
+              NSFontAttributeName : [UIFont systemFontOfSize:14],
+              NSForegroundColorAttributeName :
+                  [UIColor colorWithWhite:1 alpha:0.70],
+            }];
     itemBody.numberOfLines = 0;
     [texts addArrangedSubview:itemBody];
     [row addArrangedSubview:texts];
-    [stack addArrangedSubview:row];
+    [stack addArrangedSubview:card];
   }
+
   UIButton *done = [UIButton buttonWithType:UIButtonTypeSystem];
   [done setTitle:@"Continue" forState:UIControlStateNormal];
-  done.backgroundColor = CDSettings.shared.accentColor;
-  [done setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+  done.backgroundColor =
+      [UIColor colorWithRed:0xe4 / 255.0 green:0xe4 / 255.0
+                       blue:0xe7 / 255.0 alpha:1];
+  [done setTitleColor:[UIColor colorWithRed:0x18 / 255.0 green:0x18 / 255.0
+                                        blue:0x1b / 255.0 alpha:1]
+             forState:UIControlStateNormal];
   done.layer.cornerRadius = 16;
   done.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightBold];
   [done.heightAnchor constraintEqualToConstant:52].active = YES;
   [done addTarget:sheet action:@selector(cdDismissWhatsNew)
       forControlEvents:UIControlEventTouchUpInside];
+  UIView *lastCard = stack.arrangedSubviews.lastObject;
   [stack addArrangedSubview:done];
+  if (lastCard) [stack setCustomSpacing:16 afterView:lastCard];
   sheet.modalPresentationStyle = UIModalPresentationPageSheet;
   [presenter presentViewController:sheet animated:YES completion:nil];
 }
-
 @end
 
 @implementation UIViewController (CordzWhatsNew)
