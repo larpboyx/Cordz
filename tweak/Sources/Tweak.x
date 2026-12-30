@@ -8,9 +8,8 @@
 // only arms safe mode; hooks install after the app is active, staged, so a
 // bad launch can never take Discord down with it.
 
-@interface CDMenuViewController (CDClose)
-- (void)cdCloseMenu;
-@end
+// CDMenuViewController (CDClose) is declared in CDMenu.h (imported above);
+// its implementation lives below, with the menu window it closes.
 
 static UIWindow *CDMenuWindow;
 
