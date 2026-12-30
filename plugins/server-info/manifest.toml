@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "server-info"
 name = "ServerInfo"
-description = "A proper server info page."
-version = "1.0.0-beta.7"
+description = "Partial: a proper server info page."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "info.circle"
 built_in = true
 permissions = ["discord.guilds", "ui.dialogs"]

@@ -1,14 +1,14 @@
 # MessageLinkEmbeds
 
-Preview card for linked Discord messages.
+Partial: preview card for linked Discord messages.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: partial
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `link.circle`
 - Permissions used: `discord.api`, `ui.insert`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 No gear settings; the toggle is the whole control.
 

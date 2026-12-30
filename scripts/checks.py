@@ -88,15 +88,30 @@ for src in sources:
             errors.append(f"{src.name}:{i}: banned feature wording: {line.strip()[:80]}")
 
 # Settings-key audit: every catalog mod id must be wired or honestly marked.
+# Statuses: implemented (working by construction), partial (real code,
+# only fires on some surfaces/data), coming (no reachable apply path).
+# Implemented and partial ids must appear in the feature sources; coming
+# ids may be absent (no code yet) or present (dead-on-Phoenix code kept
+# for a future surface). Partial is never counted as implemented.
 data = read("tweak/Sources/CDData.m")
 features = read("tweak/Sources/CDFeatures.m") + read("tweak/Sources/CDMods.m") + read("tweak/Sources/CDModsUI.m")
-catalog = re.findall(r'@"id": @"([a-z0-9-]+)", @"status": @"(implemented|coming)"', data)
+catalog = re.findall(
+    r'@"id": @"([a-z0-9-]+)", @"status": @"(implemented|partial|coming)"', data
+)
 if not catalog:
     errors.append("CDData.m: no catalog entries parsed")
+# Any catalog-shaped entry with an unknown status would be silently
+# dropped by the regex above; catch it instead of miscounting.
+for mid, status in re.findall(r'@"id": @"([a-z0-9-]+)", @"status": @"([^"]+)"', data):
+    if status not in {"implemented", "partial", "coming"}:
+        errors.append(f"mod {mid} has unknown status {status!r}")
 implemented = {mid for mid, status in catalog if status == "implemented"}
-for mid in sorted(implemented):
+partial = {mid for mid, status in catalog if status == "partial"}
+coming = {mid for mid, status in catalog if status == "coming"}
+for mid in sorted(implemented | partial):
     if f'@"{mid}"' not in features:
-        errors.append(f"mod {mid} marked implemented but absent from feature sources")
+        status = "implemented" if mid in implemented else "partial"
+        errors.append(f"mod {mid} marked {status} but absent from feature sources")
 ids = [mid for mid, _ in catalog]
 if len(ids) != len(set(ids)):
     errors.append("CDData.m: duplicate mod ids")
@@ -140,7 +155,7 @@ def manifest_fields(folder):
 tier_two_at = data.index("tierTwoMods") if "tierTwoMods" in data else len(data)
 full_catalog = {}
 for m in re.finditer(
-    r'@"id": @"([a-z0-9-]+)", @"status": @"(implemented|coming)", @"name": @"([^"]+)"',
+    r'@"id": @"([a-z0-9-]+)", @"status": @"(implemented|partial|coming)", @"name": @"([^"]+)"',
     data,
 ):
     full_catalog[m.group(1)] = {
@@ -269,9 +284,9 @@ if not (ROOT / "docs" / "astral-compat.md").exists():
 if errors:
     print("\n".join(errors))
     sys.exit(1)
-coming = len(catalog) - len(implemented)
 print(
     f"Cordz {version}: checks passed "
     f"({len(catalog)} built-in mods: {len(implemented)} implemented, "
-    f"{coming} coming; {len(astral_dirs)} astral-source plugin folder(s))"
+    f"{len(partial)} partial, {len(coming)} coming; "
+    f"{len(astral_dirs)} astral-source plugin folder(s))"
 )

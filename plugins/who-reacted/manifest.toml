@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "who-reacted"
 name = "WhoReacted"
-description = "Renders the avatars of users who reacted to a message."
-version = "1.0.0-beta.7"
+description = "Coming: renders the avatars of users who reacted to a message."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "coming"
 icon = "heart.circle"
 built_in = true
 permissions = ["ui.patch"]

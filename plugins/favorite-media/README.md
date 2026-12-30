@@ -4,7 +4,7 @@ Coming: favourite GIFs and media into a picker. Needs local storage plus picker 
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.7
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `heart`
 - Permissions used: `ui.patch`
 

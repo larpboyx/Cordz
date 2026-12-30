@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "mutual-group-dms"
 name = "MutualGroupDMs"
-description = "Group DMs Cordz knows about. Gear opens the list."
-version = "1.0.0-beta.7"
+description = "Partial: group DMs Cordz knows about. Gear opens the list."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "partial"
 icon = "person.3.fill"
 built_in = true
 permissions = ["discord.relationships", "ui.dialogs"]

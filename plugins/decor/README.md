@@ -1,14 +1,14 @@
 # Decor
 
-Your Decor avatar decoration, rendered locally.
+Partial: your Decor avatar decoration, rendered locally.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: partial
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `sparkles`
 - Permissions used: `network`, `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 No gear settings; the toggle is the whole control.
 

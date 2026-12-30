@@ -1014,6 +1014,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 - (UIView *)modRow:(NSDictionary *)mod {
   BOOL implemented = [mod[@"status"] isEqualToString:@"implemented"];
+  BOOL partial = [mod[@"status"] isEqualToString:@"partial"];
+  BOOL usable = implemented || partial;
   UIStackView *accessory = [UIStackView new];
   accessory.axis = UILayoutConstraintAxisHorizontal;
   accessory.spacing = 10;
@@ -1031,15 +1033,15 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [accessory addArrangedSubview:gear];
   }
   [accessory addArrangedSubview:
-      [self toggleOn:implemented &&
+      [self toggleOn:usable &&
                      [CDSettings.shared modEnabled:mod[@"id"]]
-             enabled:implemented
+             enabled:usable
           identifier:[@"mod:" stringByAppendingString:mod[@"id"]]]];
   NSString *sub = [NSString stringWithFormat:@"%@\nby %@ · v%@",
       mod[@"description"], mod[@"author"], mod[@"version"]];
   return [self rowIcon:mod[@"icon"] title:mod[@"name"] sub:sub value:nil
              accessory:accessory action:nil identifier:nil
-                coming:!implemented cordzSection:NO];
+                coming:!usable cordzSection:NO];
 }
 
 - (void)buildPlugins {
@@ -1100,10 +1102,10 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   NSString *headerTitle = [NSString stringWithFormat:@"%lu built-in mods",
       (unsigned long)[CDData allMods].count];
   NSString *headerSub = [NSString stringWithFormat:
-      @"%lu working, %lu coming. All default off.",
+      @"%lu working, %lu partial, %lu coming. All default off.",
       (unsigned long)[CDData implementedCount],
-      (unsigned long)([CDData allMods].count -
-                      [CDData implementedCount])];
+      (unsigned long)[CDData partialCount],
+      (unsigned long)[CDData comingCount]];
   UIView *header = [self rowIcon:@"puzzlepiece.extension" title:headerTitle
                              sub:headerSub value:nil
                        accessory:[self chevron]
@@ -1717,13 +1719,13 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       if (![self matches:mod[@"name"]] &&
           ![self matches:mod[@"description"]])
         continue;
-      BOOL implemented = [mod[@"status"] isEqualToString:@"implemented"];
+      BOOL usable = ![mod[@"status"] isEqualToString:@"coming"];
       [cards addObject:[self marketCardIcon:mod[@"icon"] name:mod[@"name"]
           desc:mod[@"description"]
           identifier:[@"mod:" stringByAppendingString:mod[@"id"]]
-          installed:implemented &&
+          installed:usable &&
                     [CDSettings.shared modEnabled:mod[@"id"]]
-          coming:!implemented]];
+          coming:!usable]];
     }
   } else if ([self.marketChip isEqualToString:@"Themes"]) {
     for (NSArray<NSString *> *theme in [CDSettings themes]) {

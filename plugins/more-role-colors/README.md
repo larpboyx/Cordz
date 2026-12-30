@@ -4,7 +4,7 @@ Coming: role colours on usernames everywhere. Needs member role data per server.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.7
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `paintbrush.fill`
 - Permissions used: `ui.patch`
 

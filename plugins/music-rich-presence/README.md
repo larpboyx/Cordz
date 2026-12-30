@@ -1,14 +1,14 @@
 # MusicRichPresence
 
-Last.fm now-playing as your Discord presence.
+Partial: last.fm now-playing as your Discord presence.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: partial
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `headphones`
 - Permissions used: `gateway.send`, `network`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 Gear settings: user= and key= (Last.fm API key) lines.
 

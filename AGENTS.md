@@ -24,13 +24,17 @@
   credit; implementations are original. Discord-internal hooks are
   defensive (shape guards, no-op when absent) so an update disables a
   feature, never crashes the app.
-- **Never fake a feature.** A mod is "implemented" only with a defensive
-  apply path in CDFeatures; otherwise the card says Coming in a later
-  beta and the toggle stays disabled. Unsupported astral.* APIs are
-  named in Diagnostics, never silent.
-- **Stability over breadth.** Constructor arms safe mode and installs
-  nothing; hooks defer until active; every mod defaults OFF; hook groups
-  are isolated with counters in Diagnostics.
+- **Never fake a feature.** Statuses: implemented = works by
+  construction on a real hook (send path, own UI, theme engine);
+  partial = real code, unreliable surface/data, card says Partial;
+  coming = cannot fire today (e.g. UILabel-text scans on Phoenix),
+  toggle disabled. Beta.8 audit: 16/35/58 of 109. Unsupported
+  astral.* APIs are named in Diagnostics, never silent.
+- **Stability over breadth.** Constructor arms safe mode, then installs
+  ONLY the early network layer (beta.8: send mods must hook before
+  Discord makes its sessions); UI hooks defer until active. No periodic
+  full-tree scans — event-driven only. Every mod defaults OFF; hook
+  groups are isolated with counters in Diagnostics.
 - Settings persist in NSUserDefaults under `cordz.*` keys
   (`cordz.mod.<id>`, `cordz.design.theme`, `cordz.whatsNew.seen`,
   `cordz.diag.*`, `cordz.astral.*`).

@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "edit-roles"
 name = "EditRoles"
-description = "Rename roles locally with your own rules. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.7"
+description = "Coming: rename roles locally with your own rules. BetterDiscord idea by DevilBro."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "coming"
 icon = "person.badge.key"
 built_in = true
 permissions = ["ui.patch"]

@@ -3,7 +3,7 @@
 id = "character-counter"
 name = "CharacterCounter"
 description = "Shows a character counter above the chat input."
-version = "1.0.0-beta.7"
+version = "1.0.0-beta.8"
 tier = 1
 status = "implemented"
 icon = "textformat.123"

@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "blur-nsfw"
 name = "BlurNSFW"
-description = "Blurs attachments in NSFW channels until tapped."
-version = "1.0.0-beta.7"
+description = "Partial: blurs attachments in NSFW channels until tapped."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "eye.trianglebadge.exclamationmark"
 built_in = true
 permissions = ["ui.patch"]

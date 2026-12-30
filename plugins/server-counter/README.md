@@ -4,7 +4,7 @@ Coming: count of servers in your server list. Needs a reliable list count. Bette
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.7
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `server.rack`
 - Permissions used: `ui.patch`
 

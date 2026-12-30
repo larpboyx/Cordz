@@ -93,7 +93,7 @@ NETWORK_HOSTS = {
 }
 
 ENTRY = re.compile(
-    r'@\{@"id": @"(?P<id>[a-z0-9-]+)", @"status": @"(?P<status>implemented|coming)", '
+    r'@\{@"id": @"(?P<id>[a-z0-9-]+)", @"status": @"(?P<status>implemented|partial|coming)", '
     r'@"name": @"(?P<name>[^"]+)",\s*\n\s*@"description": @"(?P<description>[^"]+)", '
     r'@"author": @"(?P<author>[^"]+)",\s*\n\s*@"version": @"(?P<version>[^"]+)", '
     r'@"icon": @"(?P<icon>[^"]+)", @"gear": @"(?P<gear>[^"]*)"\}'
@@ -213,6 +213,8 @@ def readme(mod, version):
         "Implemented in Cordz " + version + ". Toggle it in Cordz > Plugins; "
         "it defaults OFF like every Cordz mod."
         if mod["status"] == "implemented"
+        else "Partial: real code, unreliable surface. The card is in Cordz > Plugins with "
+        if mod["status"] == "partial"
         else "Coming in a later beta. The card is in Cordz > Plugins with "
         "the toggle disabled; it is not faked as working."
     )
@@ -256,6 +258,7 @@ def index_readme(mods, version, astral):
         f"Tier 1 {sum(1 for m in mods if m['tier'] == 1)}, "
         f"Tier 2 {sum(1 for m in mods if m['tier'] == 2)}; "
         f"{sum(1 for m in mods if m['status'] == 'implemented')} implemented, "
+        f"{sum(1 for m in mods if m['status'] == 'partial')} partial, "
         f"{sum(1 for m in mods if m['status'] == 'coming')} coming. "
         f"Catalog version {version}, matching the tweak. "
         f"Plus {len(astral)} astral-source plugin folder(s) present in "

@@ -1,14 +1,14 @@
 # BetterNsfwTag
 
-NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro.
+Coming: NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: coming
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `exclamationmark.triangle`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
 
 No gear settings; the toggle is the whole control.
 

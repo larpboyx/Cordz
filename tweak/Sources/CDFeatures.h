@@ -11,9 +11,14 @@ NS_ASSUME_NONNULL_BEGIN
 extern "C" {
 #endif
 
-// Arm crash-loop safe mode. Called from the constructor, installs nothing.
+// Arm crash-loop safe mode. Called first from the constructor.
 void CDFeaturesArmSafeMode(void);
-// Install hooks once, after the app is active (staged launch).
+// Install the network layer (NSURLSession swizzles + CDNetworkProtocol)
+// from the constructor, right after safe mode is armed, so Discord's
+// first sessions/requests are covered. Skipped entirely in safe mode;
+// guarded so CDFeaturesInstall calling it again is a no-op.
+void CDFeaturesInstallNetworkEarly(void);
+// Install the remaining hooks once, after the app is active (staged).
 void CDFeaturesInstall(void);
 // Re-apply scan-based features. Cheap when nothing scan-based is enabled.
 void CDFeaturesApply(void);

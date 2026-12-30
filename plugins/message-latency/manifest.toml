@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "message-latency"
 name = "MessageLatency"
-description = "Marks messages that took a while to send."
-version = "1.0.0-beta.7"
+description = "Partial: marks messages that took a while to send."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "gauge.with.dots.needle.33percent"
 built_in = true
 permissions = ["ui.patch"]

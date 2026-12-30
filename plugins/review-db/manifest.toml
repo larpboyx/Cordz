@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "review-db"
 name = "ReviewDB"
-description = "Reviews on user profiles."
-version = "1.0.0-beta.7"
+description = "Coming: reviews on user profiles."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "coming"
 icon = "star.bubble"
 built_in = true
 permissions = ["network", "ui.patch"]

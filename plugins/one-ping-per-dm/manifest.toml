@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "one-ping-per-dm"
 name = "OnePingPerDM"
-description = "One audio ping per DM burst, not per message."
-version = "1.0.0-beta.7"
+description = "Partial: one audio ping per DM burst, not per message."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "bell.badge"
 built_in = true
 permissions = ["events.gateway"]

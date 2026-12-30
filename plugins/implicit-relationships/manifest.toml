@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "implicit-relationships"
 name = "ImplicitRelationships"
-description = "Relationship data Cordz has cached. Gear opens it."
-version = "1.0.0-beta.7"
+description = "Partial: relationship data Cordz has cached. Gear opens it."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "partial"
 icon = "person.2"
 built_in = true
 permissions = ["discord.relationships", "ui.dialogs"]

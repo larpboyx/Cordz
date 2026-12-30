@@ -1,14 +1,14 @@
 # KeepCurrentChannel
 
-Returns to your channel after switching accounts.
+Partial: returns to your channel after switching accounts.
 
 - Tier: 1
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: partial
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `arrow.uturn.backward.circle`
 - Permissions used: `storage`, `ui.navigate`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 No gear settings; the toggle is the whole control.
 

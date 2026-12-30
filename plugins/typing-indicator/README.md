@@ -1,14 +1,14 @@
 # TypingIndicator
 
-See who is typing in a channel from the list.
+Coming: see who is typing in a channel from the list.
 
 - Tier: 1
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: coming
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `text.bubble`
 - Permissions used: `events.gateway`, `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
 
 No gear settings; the toggle is the whole control.
 

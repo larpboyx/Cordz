@@ -1,14 +1,14 @@
 # EditUsers
 
-Rename how users appear in your client.
+Coming: rename how users appear in your client.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: coming
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `person.crop.circle.badge.pencil`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
 
 Gear settings: username=New Name lines.
 

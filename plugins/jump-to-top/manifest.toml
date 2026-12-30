@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "jump-to-top"
 name = "JumpToTop"
-description = "Jump to the first message in a channel."
-version = "1.0.0-beta.7"
+description = "Partial: jump to the first message in a channel."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "arrow.up.to.line"
 built_in = true
 permissions = ["ui.navigate"]

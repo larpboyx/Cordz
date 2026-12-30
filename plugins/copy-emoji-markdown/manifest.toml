@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "copy-emoji-markdown"
 name = "CopyEmojiMarkdown"
-description = "Copy emoji as formatted markdown text."
-version = "1.0.0-beta.7"
+description = "Coming: copy emoji as formatted markdown text."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "coming"
 icon = "doc.on.doc"
 built_in = true
 permissions = ["ui.message_actions"]

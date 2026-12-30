@@ -4,7 +4,7 @@ Coming: profile badges next to names in chat. Needs per-user badge flags. Better
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.7
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `rosette`
 - Permissions used: `ui.patch`
 

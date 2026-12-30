@@ -17,6 +17,11 @@ static BOOL CDMenuOpen;
 static NSMutableDictionary<NSString *, NSNumber *> *CDHookState;
 static UILabel *CDCounterLabel;
 static NSMutableArray<NSString *> *CDLogLines;
+static BOOL CDNetworkEarlyInstalled;
+static BOOL CDNetworkProtocolRegistered;
+static NSInteger CDNetworkPostsSeenSession;
+static NSInteger CDNetworkRewritesSession;
+static NSMutableSet<NSString *> *CDSwizzledKeys;
 
 static void CDLog(NSString *line) {
   if (!CDLogLines) CDLogLines = [NSMutableArray array];
@@ -387,6 +392,15 @@ static NSString *CDCensorWords(NSString *text) {
 
 static NSString *CDTransformOutgoing(NSString *content) {
   NSString *result = content;
+  // SilentMessageToggle: a leading /silent is Discord's @silent with a
+  // slash. Convert before CustomCommands can claim the name.
+  if (CDOn(@"silent-message-toggle") &&
+      ([result isEqualToString:@"/silent"] ||
+       [result hasPrefix:@"/silent "])) {
+    result = [@"@silent" stringByAppendingString:
+        [result substringFromIndex:@"/silent".length]];
+    [CDSettings.shared bumpCounter:@"silent-message-toggle.fired"];
+  }
   if (CDOn(@"custom-commands")) {
     NSString *next = CDExpandCommands(result);
     if (![next isEqualToString:result])
@@ -418,7 +432,8 @@ static NSString *CDTransformOutgoing(NSString *content) {
   if (CDOn(@"silent-message-toggle")) {
     BOOL always = [CDSettings.shared
         boolForKey:@"cordz.mod.silent-message-toggle.always"];
-    if (always && ![result hasPrefix:@"@silent "]) {
+    if (always && ![result hasPrefix:@"@silent "] &&
+        ![result isEqualToString:@"@silent"]) {
       result = [@"@silent " stringByAppendingString:result];
       [CDSettings.shared bumpCounter:@"silent-message-toggle.fired"];
     }
@@ -466,127 +481,387 @@ static NSString *CDTransformOutgoing(NSString *content) {
   return result;
 }
 
-static NSData *CDRewriteMessageBody(NSData *body) {
-  if (!body.length || body.length > 1024 * 1024) return body;
-  NSDictionary *json = [NSJSONSerialization JSONObjectWithData:body
-                                                       options:0 error:nil];
-  if (![json isKindOfClass:NSDictionary.class]) return body;
-  NSMutableDictionary *mutable = [json mutableCopy];
-  BOOL changed = NO;
-  NSString *content = mutable[@"content"];
-  if ([content isKindOfClass:NSString.class]) {
-    NSString *next = CDTransformOutgoing(content);
-    if (![next isEqualToString:content]) {
-      mutable[@"content"] = next;
-      changed = YES;
-    }
-  }
-  if (CDOn(@"no-reply-mention") && mutable[@"message_reference"]) {
-    NSMutableDictionary *mentions =
-        [mutable[@"allowed_mentions"] isKindOfClass:NSDictionary.class]
-            ? [mutable[@"allowed_mentions"] mutableCopy]
-            : [NSMutableDictionary dictionary];
-    mentions[@"replied_user"] = @NO;
-    mutable[@"allowed_mentions"] = mentions;
-    changed = YES;
-    [CDSettings.shared bumpCounter:@"no-reply-mention.fired"];
-  }
-  if (!changed) return body;
-  NSData *next = [NSJSONSerialization dataWithJSONObject:mutable
-                                                 options:0 error:nil];
-  return next ?: body;
+// ------------------------------------------------------------ network layer
+//
+// Beta 8: installed from the constructor (CDFeaturesInstallNetworkEarly),
+// before Discord creates its sessions or sends its first requests, instead
+// of 4 seconds after activation. Two cooperating paths, never both on the
+// same request:
+//   1. NSURLSession task-creation swizzles (every data/upload/download/
+//      websocket variant, on NSURLSession and its concrete subclass).
+//   2. CDNetworkProtocol, registered globally and injected into the
+//      configuration of every session created through
+//      +sessionWithConfiguration:delegate:delegateQueue:, for requests
+//      whose task creation we somehow did not see.
+// Request properties keep them from double-processing: cordz.rewritten
+// (body counted/rewritten), cordz.responseWrapped (a completion handler
+// will observe/mark the response), cordz.protocolHandled (our own
+// forwarding request; never intercept it again).
+
+static BOOL CDIsDiscordAPIURL(NSURL *url) {
+  NSString *host = url.host.lowercaseString ?: @"";
+  BOOL discordHost = [host isEqualToString:@"discord.com"] ||
+      [host hasSuffix:@".discord.com"] ||
+      [host isEqualToString:@"discordapp.com"] ||
+      [host hasSuffix:@".discordapp.com"];
+  return discordHost && [url.path containsString:@"/api/"];
 }
 
-static NSData *CDAnonymiseMultipart(NSData *body) {
-  // AnonymiseFileNames: rewrite filename="..." in small multipart uploads.
-  if (!body.length || body.length > 25 * 1024 * 1024) return body;
-  NSString *text = [[NSString alloc] initWithData:body
-                                         encoding:NSISOLatin1StringEncoding];
-  if (!text || ![text containsString:@"filename=\""]) return body;
-  NSRegularExpression *regex = [NSRegularExpression
-      regularExpressionWithPattern:@"filename=\"([^\"]*)\"" options:0
-                             error:nil];
-  __block BOOL changed = NO;
-  NSMutableString *result = [text mutableCopy];
-  NSArray *matches = [regex matchesInString:text options:0
-                                      range:NSMakeRange(0, text.length)];
-  for (NSTextCheckingResult *match in matches.reverseObjectEnumerator) {
-    NSString *name = [text substringWithRange:[match rangeAtIndex:1]];
-    NSString *ext = name.pathExtension;
-    NSString *random = [NSUUID.UUID.UUIDString
-        stringByReplacingOccurrencesOfString:@"-" withString:@""];
-    NSString *replacement = ext.length
-        ? [NSString stringWithFormat:@"filename=\"%@.%@\"",
-              [random substringToIndex:12].lowercaseString, ext]
-        : [NSString stringWithFormat:@"filename=\"%@\"",
-              [random substringToIndex:12].lowercaseString];
-    [result replaceCharactersInRange:match.range withString:replacement];
-    changed = YES;
+static BOOL CDIsMessagePost(NSURLRequest *request) {
+  return [request.HTTPMethod isEqualToString:@"POST"] &&
+      CDIsDiscordAPIURL(request.URL) &&
+      [request.URL.path hasSuffix:@"/messages"];
+}
+
+static BOOL CDIsAttachmentsPost(NSURLRequest *request) {
+  return [request.HTTPMethod isEqualToString:@"POST"] &&
+      CDIsDiscordAPIURL(request.URL) &&
+      [request.URL.path hasSuffix:@"/attachments"];
+}
+
+static BOOL CDIsMeGet(NSURLRequest *request) {
+  return (!request.HTTPMethod.length ||
+          [request.HTTPMethod isEqualToString:@"GET"]) &&
+      CDIsDiscordAPIURL(request.URL) &&
+      [request.URL.path hasSuffix:@"/users/@me"];
+}
+
+static NSString *CDAnonymisedFilename(NSString *name,
+                                      NSMutableDictionary *map) {
+  if (map && map[name]) return map[name];
+  NSString *ext = name.pathExtension;
+  NSString *random = [[NSUUID.UUID.UUIDString
+      stringByReplacingOccurrencesOfString:@"-" withString:@""]
+      substringToIndex:12].lowercaseString;
+  NSString *result = ext.length
+      ? [NSString stringWithFormat:@"%@.%@", random, ext] : random;
+  if (map) map[name] = result;
+  return result;
+}
+
+// Rewrite a message-create or attachments-slot JSON body in place.
+// filenameMap (multipart path) keeps payload_json attachment names in
+// sync with the anonymised multipart filenames; nil generates fresh
+// names. Returns the original data when nothing changed.
+static NSData *CDRewriteJSONBody(NSData *body, BOOL isMessage,
+                                 BOOL isAttachmentsSlot,
+                                 NSDictionary *filenameMap,
+                                 BOOL countAnonymise) {
+  if (!body.length || body.length > 1024 * 1024) return body;
+  id parsed = [NSJSONSerialization JSONObjectWithData:body
+      options:NSJSONReadingMutableContainers error:nil];
+  if (![parsed isKindOfClass:NSMutableDictionary.class]) return body;
+  NSMutableDictionary *json = parsed;
+  BOOL changed = NO;
+  BOOL anonymised = NO;
+  if (isMessage) {
+    NSString *content = json[@"content"];
+    if ([content isKindOfClass:NSString.class]) {
+      NSString *next = CDTransformOutgoing(content);
+      if (![next isEqualToString:content]) {
+        json[@"content"] = next;
+        changed = YES;
+      }
+    }
+    if (CDOn(@"no-reply-mention") && json[@"message_reference"]) {
+      NSMutableDictionary *mentions =
+          [json[@"allowed_mentions"] isKindOfClass:NSMutableDictionary.class]
+              ? json[@"allowed_mentions"] : [NSMutableDictionary dictionary];
+      mentions[@"replied_user"] = @NO;
+      json[@"allowed_mentions"] = mentions;
+      changed = YES;
+      [CDSettings.shared bumpCounter:@"no-reply-mention.fired"];
+    }
+  }
+  if (CDOn(@"anonymise-file-names")) {
+    // Message payload_json: attachments[].filename. Attachments-slot
+    // request: files[].filename.
+    NSString *key = isAttachmentsSlot ? @"files" : @"attachments";
+    id entries = json[key];
+    if ([entries isKindOfClass:NSArray.class]) {
+      for (id entry in entries) {
+        if (![entry isKindOfClass:NSMutableDictionary.class]) continue;
+        NSString *name = entry[@"filename"];
+        if (![name isKindOfClass:NSString.class] || !name.length) continue;
+        NSString *next = filenameMap[name] ?:
+            CDAnonymisedFilename(name, nil);
+        if (![next isEqualToString:name]) {
+          entry[@"filename"] = next;
+          changed = YES;
+          anonymised = YES;
+        }
+      }
+    }
   }
   if (!changed) return body;
-  [CDSettings.shared bumpCounter:@"anonymise-file-names.fired"];
+  NSData *next = [NSJSONSerialization dataWithJSONObject:json
+                                                 options:0 error:nil];
+  if (!next) return body;
+  if (anonymised && countAnonymise)
+    [CDSettings.shared bumpCounter:@"anonymise-file-names.fired"];
+  return next;
+}
+
+// Multipart message upload: anonymise file-part filenames and rewrite
+// the payload_json part (content transforms + attachment names synced
+// to the anonymised filenames). Latin-1 round-trips arbitrary bytes.
+static NSData *CDRewriteMultipartBody(NSData *body, NSString *contentType,
+                                      BOOL isMessage) {
+  if (!body.length || body.length > 30 * 1024 * 1024) return body;
+  NSString *boundary = nil;
+  NSRange marker = [contentType rangeOfString:@"boundary="];
+  if (marker.location != NSNotFound) {
+    boundary = [[contentType substringFromIndex:NSMaxRange(marker)]
+        componentsSeparatedByString:@";"][0];
+    boundary = [boundary stringByTrimmingCharactersInSet:
+        [NSCharacterSet characterSetWithCharactersInString:@"\" "]];
+  }
+  NSString *text = [[NSString alloc] initWithData:body
+                                         encoding:NSISOLatin1StringEncoding];
+  if (!text) return body;
+  NSMutableString *result = [text mutableCopy];
+  BOOL changed = NO;
+  BOOL anonymised = NO;
+  NSMutableDictionary *filenameMap = [NSMutableDictionary dictionary];
+  if (CDOn(@"anonymise-file-names") &&
+      [text containsString:@"filename=\""]) {
+    NSRegularExpression *regex = [NSRegularExpression
+        regularExpressionWithPattern:@"filename=\"([^\"]*)\"" options:0
+                               error:nil];
+    NSArray *matches = [regex matchesInString:text options:0
+                                        range:NSMakeRange(0, text.length)];
+    for (NSTextCheckingResult *match in matches.reverseObjectEnumerator) {
+      NSString *name = [text substringWithRange:[match rangeAtIndex:1]];
+      if (!name.length) continue;
+      NSString *replacement = [NSString stringWithFormat:@"filename=\"%@\"",
+          CDAnonymisedFilename(name, filenameMap)];
+      [result replaceCharactersInRange:match.range withString:replacement];
+      changed = YES;
+      anonymised = YES;
+    }
+  }
+  if (isMessage && boundary.length) {
+    NSRange nameRange = [result rangeOfString:@"name=\"payload_json\""];
+    if (nameRange.location != NSNotFound) {
+      NSRange headerEnd = [result rangeOfString:@"\r\n\r\n" options:0
+          range:NSMakeRange(NSMaxRange(nameRange),
+                            result.length - NSMaxRange(nameRange))];
+      if (headerEnd.location != NSNotFound) {
+        NSUInteger jsonStart = NSMaxRange(headerEnd);
+        NSString *terminator =
+            [NSString stringWithFormat:@"\r\n--%@", boundary];
+        NSRange partEnd = [result rangeOfString:terminator options:0
+            range:NSMakeRange(jsonStart, result.length - jsonStart)];
+        if (partEnd.location != NSNotFound) {
+          NSRange jsonRange = NSMakeRange(jsonStart,
+                                          partEnd.location - jsonStart);
+          NSString *jsonText = [result substringWithRange:jsonRange];
+          NSData *jsonData = [jsonText
+              dataUsingEncoding:NSISOLatin1StringEncoding];
+          NSData *nextJSON = CDRewriteJSONBody(jsonData, YES, NO,
+                                               filenameMap, !anonymised);
+          if (nextJSON && ![nextJSON isEqualToData:jsonData]) {
+            NSString *nextText = [[NSString alloc] initWithData:nextJSON
+                encoding:NSISOLatin1StringEncoding];
+            if (nextText) {
+              [result replaceCharactersInRange:jsonRange
+                                    withString:nextText];
+              changed = YES;
+            }
+          }
+        }
+      }
+    }
+  }
+  if (!changed) return body;
+  if (anonymised)
+    [CDSettings.shared bumpCounter:@"anonymise-file-names.fired"];
   return [result dataUsingEncoding:NSISOLatin1StringEncoding] ?: body;
 }
 
-static NSURLRequest *CDRewriteRequest(NSURLRequest *request) {
-  request = CDModsRewriteRequest(request);
-  NSString *url = request.URL.absoluteString ?: @"";
-  BOOL isDiscordAPI = [url containsString:@"discord.com/api"] ||
-                      [url containsString:@"discordapp.com/api"];
-  if (!isDiscordAPI || ![request.HTTPMethod isEqualToString:@"POST"])
-    return request;
-  BOOL isMessage = [url containsString:@"/messages"];
-  BOOL isUpload = [url containsString:@"/attachments"] || isMessage;
-  if (!isMessage && !isUpload) return request;
-  NSData *body = request.HTTPBody;
-  if (!body.length) return request;
-  NSData *next = body;
-  @try {
-    if (isMessage) next = CDRewriteMessageBody(next);
-    if (CDOn(@"anonymise-file-names")) next = CDAnonymiseMultipart(next);
-  } @catch (NSException *e) {
-    CDLog([NSString stringWithFormat:@"request rewrite failed: %@", e.reason]);
-    return request;
+static NSData *CDRewriteBody(NSURLRequest *request, NSData *body,
+                             BOOL isMessage, BOOL isAttachmentsSlot) {
+  NSString *contentType =
+      [[request valueForHTTPHeaderField:@"Content-Type"] lowercaseString]
+          ?: @"";
+  if ([contentType containsString:@"multipart/form-data"])
+    return CDRewriteMultipartBody(body, contentType, isMessage);
+  return CDRewriteJSONBody(body, isMessage, isAttachmentsSlot, nil, YES);
+}
+
+// Body from HTTPBody, or HTTPBodyStream when Content-Length proves it
+// fits the 30MB rewrite cap. A stream of unknown/oversize length is
+// never touched: consuming it and failing to rebuild it would truncate
+// Discord's upload. If a stream outgrows its promised length mid-read
+// we keep reading to the end and hand the full data back unrewritten,
+// so the request still goes out whole (as HTTPBody).
+static NSData *CDExtractRequestBody(NSURLRequest *request,
+                                    BOOL *outFromStream,
+                                    BOOL *outSkippedStream) {
+  *outFromStream = NO;
+  *outSkippedStream = NO;
+  if (request.HTTPBody.length) return request.HTTPBody;
+  NSInputStream *stream = request.HTTPBodyStream;
+  if (!stream) return request.HTTPBody;
+  NSString *lengthHeader = [request valueForHTTPHeaderField:@"Content-Length"];
+  long long promised = lengthHeader.longLongValue;
+  if (!lengthHeader.length || promised <= 0 ||
+      promised > 30 * 1024 * 1024) {
+    *outSkippedStream = YES;
+    return nil;
   }
-  if ([next isEqualToData:body]) return request;
-  NSMutableURLRequest *mutable = [request mutableCopy];
-  mutable.HTTPBody = next;
-  [mutable setValue:[NSString stringWithFormat:@"%lu", (unsigned long)next.length]
-      forHTTPHeaderField:@"Content-Length"];
-  return mutable;
+  *outFromStream = YES;
+  NSMutableData *data = [NSMutableData dataWithCapacity:(NSUInteger)promised];
+  @try {
+    [stream open];
+    uint8_t buffer[65536];
+    NSInteger read = 0;
+    while ((read = [stream read:buffer maxLength:sizeof(buffer)]) > 0)
+      [data appendBytes:buffer length:(NSUInteger)read];
+    [stream close];
+    if (read < 0)
+      [CDSettings.shared bumpCounter:@"network.streamReadError"];
+  } @catch (NSException *e) {
+    [CDSettings.shared bumpCounter:@"network.streamReadError"];
+    CDLog([NSString stringWithFormat:@"body stream read failed: %@",
+           e.reason]);
+  }
+  return data;
+}
+
+static NSObject *CDNetworkLock(void) {
+  static NSObject *lock;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ lock = [NSObject new]; });
+  return lock;
+}
+
+// The one request-processing path for both the session swizzles and
+// CDNetworkProtocol. Counts and rewrites a relevant request exactly
+// once (cordz.rewritten), marks whether the response will be wrapped,
+// and returns the request to actually send. For upload-fromData the
+// body travels separately: pass hasExplicitBody and read the possibly
+// rewritten body from outExplicitBody.
+static NSURLRequest *CDProcessRequest(NSURLRequest *request,
+                                      NSData *explicitBody,
+                                      BOOL hasExplicitBody,
+                                      BOOL responseWrapped,
+                                      NSData **outExplicitBody) {
+  if (outExplicitBody) *outExplicitBody = explicitBody;
+  if (!request || CDSafeMode) return request;
+  if ([NSURLProtocol propertyForKey:@"cordz.protocolHandled"
+                          inRequest:request])
+    return request;
+  @synchronized (CDNetworkLock()) {
+    @try {
+      BOOL already = [NSURLProtocol propertyForKey:@"cordz.rewritten"
+                                         inRequest:request] != nil;
+      if (already) {
+        // Body already counted/rewritten by the other path. A GET
+        // /users/@me may still need the protocol to mark the response
+        // (delegate session, no completion handler to wrap); that is
+        // the protocol's call, nothing to redo here.
+        return request;
+      }
+      NSURLRequest *next = CDModsRewriteRequest(request);
+      BOOL isMessage = CDIsMessagePost(next);
+      BOOL isAttachments = CDIsAttachmentsPost(next);
+      BOOL isMe = CDIsMeGet(next);
+      if (!isMessage && !isAttachments && !isMe) return next;
+      if (isMessage) {
+        CDNetworkPostsSeenSession++;
+        [CDSettings.shared bumpCounter:@"network.messagePostsSeen"];
+      }
+      NSMutableURLRequest *mutable = [next mutableCopy];
+      [NSURLProtocol setProperty:@YES forKey:@"cordz.rewritten"
+                       inRequest:mutable];
+      if (responseWrapped)
+        [NSURLProtocol setProperty:@YES forKey:@"cordz.responseWrapped"
+                         inRequest:mutable];
+      if (isMessage || isAttachments) {
+        NSData *body = explicitBody;
+        BOOL fromStream = NO;
+        BOOL skippedStream = NO;
+        if (!hasExplicitBody)
+          body = CDExtractRequestBody(next, &fromStream, &skippedStream);
+        if (skippedStream) {
+          [CDSettings.shared bumpCounter:@"network.streamSkipped"];
+        } else if (body.length) {
+          NSData *rewritten = body.length > 30 * 1024 * 1024 ? body
+              : CDRewriteBody(next, body, isMessage, isAttachments);
+          if (![rewritten isEqualToData:body]) {
+            CDNetworkRewritesSession++;
+            [CDSettings.shared bumpCounter:@"network.rewrites"];
+          }
+          if (hasExplicitBody) {
+            if (outExplicitBody) *outExplicitBody = rewritten;
+          } else if (fromStream ||
+                     ![rewritten isEqualToData:next.HTTPBody]) {
+            // Stream was consumed: the data must ride as HTTPBody now,
+            // rewritten or not, or the upload goes out empty.
+            mutable.HTTPBody = rewritten;
+            mutable.HTTPBodyStream = nil;
+            [mutable setValue:[NSString stringWithFormat:@"%lu",
+                (unsigned long)rewritten.length]
+                forHTTPHeaderField:@"Content-Length"];
+          }
+        }
+      }
+      return mutable;
+    } @catch (NSException *e) {
+      CDLog([NSString stringWithFormat:@"request process failed: %@",
+             e.reason]);
+      return request;
+    }
+  }
 }
 
 // ------------------------------------------------------------ swizzle helper
-
-static BOOL CDSwizzle(Class cls, SEL original, SEL replacement) {
-  if (!cls) return NO;
-  Method orig = class_getInstanceMethod(cls, original);
-  Method repl = class_getInstanceMethod(cls, replacement);
-  if (!orig || !repl) return NO;
-  if (class_addMethod(cls, original, method_getImplementation(repl),
-                      method_getTypeEncoding(repl))) {
-    class_replaceMethod(cls, replacement, method_getImplementation(orig),
-                        method_getTypeEncoding(orig));
-  } else {
-    method_exchangeImplementations(orig, repl);
+//
+// Replace-only swizzle: both selectors are installed directly on the
+// target class with captured IMPs, never method_exchangeImplementations
+// on a method that might be inherited (exchanging an inherited
+// replacement corrupts the superclass and can turn the hook into
+// infinite recursion). A per class+selector guard makes a second
+// install a no-op instead of a silent un-swizzle. For class clusters
+// the concrete subclass MUST be swizzled before the abstract class, so
+// the category IMP captured for the subclass is still the hook, not
+// the already-swapped superclass original.
+static BOOL CDSwizzleTarget(Class target, SEL original, SEL replacement) {
+  if (!target) return NO;
+  if (!CDSwizzledKeys) CDSwizzledKeys = [NSMutableSet set];
+  NSString *key = [NSString stringWithFormat:@"%p:%@",
+      (void *)target, NSStringFromSelector(original)];
+  if ([CDSwizzledKeys containsObject:key]) return YES;
+  Method origMethod = class_getInstanceMethod(target, original);
+  Method replMethod = class_getInstanceMethod(target, replacement);
+  if (!origMethod || !replMethod) return NO;
+  IMP origIMP = method_getImplementation(origMethod);
+  IMP replIMP = method_getImplementation(replMethod);
+  if (origIMP == replIMP) {
+    [CDSwizzledKeys addObject:key];
+    return YES;
   }
+  class_replaceMethod(target, replacement, origIMP,
+                      method_getTypeEncoding(origMethod));
+  class_replaceMethod(target, original, replIMP,
+                      method_getTypeEncoding(replMethod));
+  [CDSwizzledKeys addObject:key];
   return YES;
 }
 
-@interface NSURLSession (Cordz)
-- (NSURLSessionDataTask *)cd_dataTaskWithRequest:(NSURLRequest *)request
-                               completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler;
-- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url
-                           completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler;
-- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
-                                            fromData:(NSData *)bodyData
-                                   completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler;
-- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url;
-- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithRequest:(NSURLRequest *)request;
-@end
+static BOOL CDSwizzle(Class cls, SEL original, SEL replacement) {
+  return CDSwizzleTarget(cls, original, replacement);
+}
 
-static void (^CDWrapCompletion(NSURLRequest *request,
-    void (^handler)(NSData *, NSURLResponse *, NSError *)))(NSData *, NSURLResponse *, NSError *) {
+static BOOL CDSwizzleClassMethod(Class cls, SEL original, SEL replacement) {
+  return cls && CDSwizzleTarget(object_getClass(cls), original, replacement);
+}
+
+typedef void (^CDDataCompletion)(NSData *, NSURLResponse *, NSError *);
+
+static CDDataCompletion CDWrapCompletion(NSURLRequest *request,
+                                         CDDataCompletion handler) {
   NSTimeInterval startedAt = NSDate.date.timeIntervalSince1970;
   return ^(NSData *data, NSURLResponse *response, NSError *error) {
     if (!CDSafeMode) {
@@ -598,37 +873,213 @@ static void (^CDWrapCompletion(NSURLRequest *request,
   };
 }
 
-@implementation NSURLSession (Cordz)
+static BOOL CDIsCordzInternal(NSURLRequest *request) {
+  return request &&
+      [NSURLProtocol propertyForKey:@"cordz.protocolHandled"
+                          inRequest:request] != nil;
+}
+
+@interface NSURLSession (Cordz)
+- (NSURLSessionDataTask *)cd_dataTaskWithRequest:(NSURLRequest *)request;
 - (NSURLSessionDataTask *)cd_dataTaskWithRequest:(NSURLRequest *)request
-                               completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler {
-  NSURLRequest *next = CDSafeMode ? request : CDRewriteRequest(request);
+                               completionHandler:(CDDataCompletion)handler;
+- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url;
+- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url
+                           completionHandler:(CDDataCompletion)handler;
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromData:(NSData *)bodyData;
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromData:(NSData *)bodyData
+                                   completionHandler:(CDDataCompletion)handler;
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromFile:(NSURL *)fileURL;
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromFile:(NSURL *)fileURL
+                                   completionHandler:(CDDataCompletion)handler;
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithRequest:(NSURLRequest *)request;
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithRequest:(NSURLRequest *)request
+    completionHandler:(void (^)(NSURL *, NSURLResponse *, NSError *))handler;
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithURL:(NSURL *)url;
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithURL:(NSURL *)url
+    completionHandler:(void (^)(NSURL *, NSURLResponse *, NSError *))handler;
+- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url;
+- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url
+                                             protocols:(NSArray<NSString *> *)protocols;
+- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithRequest:(NSURLRequest *)request;
+@end
+
+// Upload-fromFile: rewrite only when the file fits the cap; a changed
+// body goes out from a temp file. Returns the file to upload and sets
+// cleanupURL when it is our temp copy.
+static NSURL *CDProcessUploadFile(NSURLRequest *request, NSURL *fileURL,
+                                  BOOL responseWrapped,
+                                  NSURLRequest **outRequest,
+                                  NSURL **cleanupURL) {
+  *outRequest = request;
+  *cleanupURL = nil;
+  if (CDSafeMode || CDIsCordzInternal(request)) return fileURL;
+  NSNumber *size = nil;
+  [fileURL getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+  if (!size || size.unsignedLongLongValue > 30 * 1024 * 1024) {
+    // Too big to rewrite: still count/mark a message post, send as-is.
+    *outRequest = CDProcessRequest(request, nil, NO, responseWrapped, nil);
+    return fileURL;
+  }
+  NSData *body = [NSData dataWithContentsOfURL:fileURL];
+  if (!body) {
+    *outRequest = CDProcessRequest(request, nil, NO, responseWrapped, nil);
+    return fileURL;
+  }
+  NSData *nextBody = nil;
+  *outRequest = CDProcessRequest(request, body, YES, responseWrapped,
+                                 &nextBody);
+  if (!nextBody || [nextBody isEqualToData:body]) return fileURL;
+  NSURL *temp = [NSURL fileURLWithPath:[NSTemporaryDirectory()
+      stringByAppendingPathComponent:
+          [NSString stringWithFormat:@"cordz-upload-%@",
+              NSUUID.UUID.UUIDString]]];
+  if (![nextBody writeToURL:temp atomically:NO]) return fileURL;
+  *cleanupURL = temp;
+  return temp;
+}
+
+@implementation NSURLSession (Cordz)
+- (NSURLSessionDataTask *)cd_dataTaskWithRequest:(NSURLRequest *)request {
+  if (CDIsCordzInternal(request))
+    return [self cd_dataTaskWithRequest:request];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, NO, nil);
+  return [self cd_dataTaskWithRequest:next];
+}
+- (NSURLSessionDataTask *)cd_dataTaskWithRequest:(NSURLRequest *)request
+                               completionHandler:(CDDataCompletion)handler {
+  if (CDIsCordzInternal(request))
+    return [self cd_dataTaskWithRequest:request completionHandler:handler];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, YES, nil);
   return [self cd_dataTaskWithRequest:next
                     completionHandler:CDWrapCompletion(next, handler)];
 }
-- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url
-                           completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler {
+- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url {
   NSURLRequest *request = [NSURLRequest requestWithURL:url];
-  NSURLRequest *next = CDSafeMode ? request : CDRewriteRequest(request);
-  if ([next.URL isEqual:url])
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, NO, nil);
+  if (next == request) return [self cd_dataTaskWithURL:url];
+  return [self cd_dataTaskWithRequest:next];
+}
+- (NSURLSessionDataTask *)cd_dataTaskWithURL:(NSURL *)url
+                           completionHandler:(CDDataCompletion)handler {
+  NSURLRequest *request = [NSURLRequest requestWithURL:url];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, YES, nil);
+  if (next == request)
     return [self cd_dataTaskWithURL:url
                   completionHandler:CDWrapCompletion(next, handler)];
   return [self cd_dataTaskWithRequest:next
                     completionHandler:CDWrapCompletion(next, handler)];
 }
 - (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromData:(NSData *)bodyData {
+  if (CDIsCordzInternal(request))
+    return [self cd_uploadTaskWithRequest:request fromData:bodyData];
+  NSData *nextBody = nil;
+  NSURLRequest *next = CDProcessRequest(request, bodyData, YES, NO,
+                                        &nextBody);
+  return [self cd_uploadTaskWithRequest:next fromData:nextBody];
+}
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
                                             fromData:(NSData *)bodyData
-                                   completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))handler {
-  NSURLRequest *next = CDSafeMode ? request : CDRewriteRequest(request);
-  NSData *nextBody = bodyData;
-  if (!CDSafeMode && [CDSettings.shared modEnabled:@"anonymise-file-names"])
-    nextBody = CDAnonymiseMultipart(bodyData);
+                                   completionHandler:(CDDataCompletion)handler {
+  if (CDIsCordzInternal(request))
+    return [self cd_uploadTaskWithRequest:request fromData:bodyData
+                        completionHandler:handler];
+  NSData *nextBody = nil;
+  NSURLRequest *next = CDProcessRequest(request, bodyData, YES, YES,
+                                        &nextBody);
   return [self cd_uploadTaskWithRequest:next fromData:nextBody
                       completionHandler:CDWrapCompletion(next, handler)];
+}
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromFile:(NSURL *)fileURL {
+  NSURLRequest *next = nil;
+  NSURL *cleanup = nil;
+  NSURL *file = CDProcessUploadFile(request, fileURL, NO, &next, &cleanup);
+  // No completion to clean up in; the temp copy lives in the system
+  // temp directory, which iOS purges.
+  return [self cd_uploadTaskWithRequest:next fromFile:file];
+}
+- (NSURLSessionUploadTask *)cd_uploadTaskWithRequest:(NSURLRequest *)request
+                                            fromFile:(NSURL *)fileURL
+                                   completionHandler:(CDDataCompletion)handler {
+  NSURLRequest *next = nil;
+  NSURL *cleanup = nil;
+  NSURL *file = CDProcessUploadFile(request, fileURL, YES, &next, &cleanup);
+  CDDataCompletion wrapped = CDWrapCompletion(next, handler);
+  return [self cd_uploadTaskWithRequest:next fromFile:file
+      completionHandler:^(NSData *data, NSURLResponse *response,
+                          NSError *error) {
+    if (cleanup)
+      [[NSFileManager defaultManager] removeItemAtURL:cleanup error:nil];
+    wrapped(data, response, error);
+  }];
+}
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithRequest:(NSURLRequest *)request {
+  if (CDIsCordzInternal(request))
+    return [self cd_downloadTaskWithRequest:request];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, NO, nil);
+  return [self cd_downloadTaskWithRequest:next];
+}
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithRequest:(NSURLRequest *)request
+    completionHandler:(void (^)(NSURL *, NSURLResponse *, NSError *))handler {
+  if (CDIsCordzInternal(request))
+    return [self cd_downloadTaskWithRequest:request
+                          completionHandler:handler];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, YES, nil);
+  NSTimeInterval startedAt = NSDate.date.timeIntervalSince1970;
+  return [self cd_downloadTaskWithRequest:next
+      completionHandler:^(NSURL *location, NSURLResponse *response,
+                          NSError *error) {
+    // A downloaded /users/@me is the only body worth touching here:
+    // staff-mark the file in place before Discord reads it.
+    if (!error && location && CDIsMeGet(next)) {
+      @try {
+        NSData *data = [NSData dataWithContentsOfURL:location];
+        NSData *marked = CDStaffMarkedMeData(next, data);
+        if (marked && ![marked isEqualToData:data])
+          [marked writeToURL:location atomically:NO];
+        if (!CDSafeMode)
+          CDModsObserveResponse(next, data, response, error, startedAt);
+      } @catch (NSException *e) { CDLog(e.reason ?: @"download mark failed"); }
+    }
+    if (handler) handler(location, response, error);
+  }];
+}
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithURL:(NSURL *)url {
+  NSURLRequest *request = [NSURLRequest requestWithURL:url];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, NO, nil);
+  if (next == request) return [self cd_downloadTaskWithURL:url];
+  return [self cd_downloadTaskWithRequest:next];
+}
+- (NSURLSessionDownloadTask *)cd_downloadTaskWithURL:(NSURL *)url
+    completionHandler:(void (^)(NSURL *, NSURLResponse *, NSError *))handler {
+  NSURLRequest *request = [NSURLRequest requestWithURL:url];
+  NSURLRequest *next = CDProcessRequest(request, nil, NO, YES, nil);
+  if (next == request)
+    return [self cd_downloadTaskWithURL:url completionHandler:handler];
+  // Route through the request variant so markers/rewrites stick; its
+  // cd_ selector is the original implementation after swizzling, so
+  // call the public selector to get the wrapper above.
+  return [self downloadTaskWithRequest:next completionHandler:handler];
 }
 - (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url {
   NSURLSessionWebSocketTask *task =
       [self cd_webSocketTaskWithURL:CDGatewayURL(url)];
-  if ([url.host containsString:@"discord"]) CDModsCaptureGatewayTask(task);
+  if (!CDSafeMode && [url.host containsString:@"discord"])
+    CDModsCaptureGatewayTask(task);
+  return task;
+}
+- (NSURLSessionWebSocketTask *)cd_webSocketTaskWithURL:(NSURL *)url
+                                             protocols:(NSArray<NSString *> *)protocols {
+  NSURLSessionWebSocketTask *task =
+      [self cd_webSocketTaskWithURL:CDGatewayURL(url) protocols:protocols];
+  if (!CDSafeMode && [url.host containsString:@"discord"])
+    CDModsCaptureGatewayTask(task);
   return task;
 }
 - (NSURLSessionWebSocketTask *)cd_webSocketTaskWithRequest:(NSURLRequest *)request {
@@ -640,9 +1091,209 @@ static void (^CDWrapCompletion(NSURLRequest *request,
     next = mutable;
   }
   NSURLSessionWebSocketTask *task = [self cd_webSocketTaskWithRequest:next];
-  if ([request.URL.host containsString:@"discord"])
+  if (!CDSafeMode && [request.URL.host containsString:@"discord"])
     CDModsCaptureGatewayTask(task);
   return task;
+}
+@end
+
+// ------------------------------------------------------- CDNetworkProtocol
+//
+// Catches relevant requests the task-creation swizzles did not process:
+// sessions Discord built before/without our hooks seeing creation, and
+// delegate-based /users/@me fetches whose response needs staff-marking
+// but has no completion handler to wrap. Forwards on its own session
+// whose configuration has this protocol removed, so it cannot loop;
+// cordz.protocolHandled on the forwarded request is the second lock.
+
+static char CDNoProtocolInjectKey;
+
+@interface CDNetworkProtocol : NSURLProtocol <NSURLSessionDataDelegate>
+@property (nonatomic, strong) NSURLSession *forwardSession;
+@property (nonatomic, strong) NSURLSessionDataTask *forwardTask;
+@property (nonatomic, strong) NSMutableData *buffer;
+@property (nonatomic, strong) NSURLResponse *forwardResponse;
+@property (nonatomic, strong) NSURLRequest *forwardRequest;
+@property (nonatomic) NSTimeInterval startedAt;
+@property (nonatomic) BOOL stopped;
+@property (nonatomic) BOOL flushed;
+@end
+
+@implementation CDNetworkProtocol
++ (BOOL)canInitWithRequest:(NSURLRequest *)request {
+  if (CDSafeMode) return NO;
+  NSString *scheme = request.URL.scheme.lowercaseString ?: @"";
+  if (![scheme isEqualToString:@"https"] &&
+      ![scheme isEqualToString:@"http"])
+    return NO;
+  if ([NSURLProtocol propertyForKey:@"cordz.protocolHandled"
+                          inRequest:request] ||
+      [NSURLProtocol propertyForKey:@"cordz.responseWrapped"
+                          inRequest:request])
+    return NO;
+  BOOL rewritten = [NSURLProtocol propertyForKey:@"cordz.rewritten"
+                                       inRequest:request] != nil;
+  if (CDIsMeGet(request)) return YES; // rewritten or not: mark response
+  if (rewritten) return NO;           // session hook already did the body
+  if (!CDIsMessagePost(request) && !CDIsAttachmentsPost(request))
+    return NO;
+  // A POST with no body in the request is an upload-task body we cannot
+  // see; forwarding it would send an empty message. The session hook
+  // owns those. Only intercept bodies we can actually carry.
+  return request.HTTPBody.length > 0 || request.HTTPBodyStream != nil;
+}
+
++ (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request {
+  return request;
+}
+
+- (void)startLoading {
+  self.startedAt = NSDate.date.timeIntervalSince1970;
+  self.buffer = [NSMutableData data];
+  @try {
+    NSURLRequest *processed =
+        CDProcessRequest(self.request, nil, NO, YES, nil);
+    NSMutableURLRequest *forward = [processed mutableCopy];
+    [NSURLProtocol setProperty:@YES forKey:@"cordz.protocolHandled"
+                     inRequest:forward];
+    [NSURLProtocol setProperty:@YES forKey:@"cordz.rewritten"
+                     inRequest:forward];
+    self.forwardRequest = forward;
+    NSURLSessionConfiguration *config =
+        [NSURLSessionConfiguration defaultSessionConfiguration];
+    NSMutableArray *classes = [NSMutableArray array];
+    for (Class cls in config.protocolClasses ?: @[])
+      if (cls != CDNetworkProtocol.class) [classes addObject:cls];
+    config.protocolClasses = classes;
+    // Our own session must not get the protocol injected back in.
+    objc_setAssociatedObject(config, &CDNoProtocolInjectKey, @YES,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    self.forwardSession = [NSURLSession sessionWithConfiguration:config
+                                                         delegate:self
+                                                    delegateQueue:nil];
+    self.forwardTask = [self.forwardSession dataTaskWithRequest:forward];
+    [self.forwardTask resume];
+  } @catch (NSException *e) {
+    CDLog([NSString stringWithFormat:@"protocol forward failed: %@",
+           e.reason]);
+    [self.client URLProtocol:self didFailWithError:
+        [NSError errorWithDomain:NSURLErrorDomain
+                            code:NSURLErrorUnknown userInfo:nil]];
+  }
+}
+
+- (void)stopLoading {
+  self.stopped = YES;
+  [self.forwardTask cancel];
+  [self.forwardSession invalidateAndCancel];
+}
+
+- (void)URLSession:(NSURLSession *)session
+          dataTask:(NSURLSessionDataTask *)task
+didReceiveResponse:(NSURLResponse *)response
+ completionHandler:(void (^)(NSURLSessionResponseDisposition))handler {
+  self.forwardResponse = response;
+  if (!self.stopped)
+    [self.client URLProtocol:self didReceiveResponse:response
+          cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+  handler(NSURLSessionResponseAllow);
+}
+
+- (void)URLSession:(NSURLSession *)session
+          dataTask:(NSURLSessionDataTask *)task
+    didReceiveData:(NSData *)data {
+  if (self.flushed) {
+    if (!self.stopped) [self.client URLProtocol:self didLoadData:data];
+    return;
+  }
+  [self.buffer appendData:data];
+  // Relevant responses are small JSON. If one ever streams past 8MB,
+  // flush and pass the rest through rather than buffering forever
+  // (staff-marking is then skipped; /users/@me never gets near this).
+  if (self.buffer.length > 8 * 1024 * 1024) {
+    self.flushed = YES;
+    if (!self.stopped) [self.client URLProtocol:self didLoadData:self.buffer];
+    self.buffer = [NSMutableData data];
+  }
+}
+
+- (void)URLSession:(NSURLSession *)session
+              task:(NSURLSessionTask *)task
+willPerformHTTPRedirection:(NSHTTPURLResponse *)response
+        newRequest:(NSURLRequest *)newRequest
+ completionHandler:(void (^)(NSURLRequest *))handler {
+  if (!self.stopped)
+    [self.client URLProtocol:self wasRedirectedToRequest:newRequest
+            redirectResponse:response];
+  handler(nil); // loading system re-issues; canInit decides again
+}
+
+- (void)URLSession:(NSURLSession *)session
+              task:(NSURLSessionTask *)task
+didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
+ completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition,
+                              NSURLCredential *))handler {
+  handler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+}
+
+- (void)URLSession:(NSURLSession *)session
+              task:(NSURLSessionTask *)task
+didCompleteWithError:(NSError *)error {
+  if (!self.stopped) {
+    if (error) {
+      [self.client URLProtocol:self didFailWithError:error];
+    } else {
+      if (!self.flushed) {
+        NSData *data = CDStaffMarkedMeData(self.forwardRequest, self.buffer);
+        if (data.length) [self.client URLProtocol:self didLoadData:data];
+      }
+      [self.client URLProtocolDidFinishLoading:self];
+    }
+    @try {
+      CDModsObserveResponse(self.forwardRequest,
+                            self.flushed ? nil : self.buffer,
+                            self.forwardResponse, error, self.startedAt);
+    } @catch (NSException *e) { CDLog(e.reason ?: @"protocol observe failed"); }
+  }
+  [self.forwardSession finishTasksAndInvalidate];
+}
+@end
+
+// Inject CDNetworkProtocol into every session Discord creates.
+// registerClass alone only covers the shared/default loading path;
+// custom configurations need the class in protocolClasses. The config
+// is copied, never mutated in place. Background sessions ignore
+// protocolClasses (system limitation); the task swizzles cover those.
+@interface NSURLSession (CordzProtocol)
++ (NSURLSession *)cd_sessionWithConfiguration:(NSURLSessionConfiguration *)config
+                                     delegate:(id<NSURLSessionDelegate>)delegate
+                                delegateQueue:(NSOperationQueue *)queue;
+@end
+
+@implementation NSURLSession (CordzProtocol)
++ (NSURLSession *)cd_sessionWithConfiguration:(NSURLSessionConfiguration *)config
+                                     delegate:(id<NSURLSessionDelegate>)delegate
+                                delegateQueue:(NSOperationQueue *)queue {
+  if (CDSafeMode || !config ||
+      objc_getAssociatedObject(config, &CDNoProtocolInjectKey) ||
+      [config.protocolClasses containsObject:CDNetworkProtocol.class])
+    return [self cd_sessionWithConfiguration:config delegate:delegate
+                               delegateQueue:queue];
+  @try {
+    NSURLSessionConfiguration *copy = [config copy];
+    NSMutableArray *classes =
+        [NSMutableArray arrayWithObject:CDNetworkProtocol.class];
+    for (Class cls in copy.protocolClasses ?: @[])
+      if (cls != CDNetworkProtocol.class) [classes addObject:cls];
+    copy.protocolClasses = classes;
+    return [self cd_sessionWithConfiguration:copy delegate:delegate
+                               delegateQueue:queue];
+  } @catch (NSException *e) {
+    CDLog([NSString stringWithFormat:@"protocol inject failed: %@",
+           e.reason]);
+    return [self cd_sessionWithConfiguration:config delegate:delegate
+                               delegateQueue:queue];
+  }
 }
 @end
 
@@ -679,6 +1330,88 @@ static void (^CDWrapCompletion(NSURLRequest *request,
   }];
 }
 @end
+
+// Constructor-time install. Safe mode installs nothing at all. The
+// concrete cluster subclass goes first (see CDSwizzleTarget), then the
+// abstract class; CDFeaturesInstall calls this again as a fallback and
+// the guards make that a no-op.
+void CDFeaturesInstallNetworkEarly(void) {
+  if (CDNetworkEarlyInstalled) return;
+  if (CDSafeMode) {
+    CDLog(@"network early skipped: safe mode");
+    return;
+  }
+  CDNetworkEarlyInstalled = YES;
+  if (!CDHookState) CDHookState = [NSMutableDictionary dictionary];
+  @try {
+    CDNetworkProtocolRegistered =
+        [NSURLProtocol registerClass:CDNetworkProtocol.class];
+    NSArray<NSArray<NSString *> *> *pairs = @[
+      @[ @"dataTaskWithRequest:", @"cd_dataTaskWithRequest:" ],
+      @[ @"dataTaskWithRequest:completionHandler:",
+         @"cd_dataTaskWithRequest:completionHandler:" ],
+      @[ @"dataTaskWithURL:", @"cd_dataTaskWithURL:" ],
+      @[ @"dataTaskWithURL:completionHandler:",
+         @"cd_dataTaskWithURL:completionHandler:" ],
+      @[ @"uploadTaskWithRequest:fromData:",
+         @"cd_uploadTaskWithRequest:fromData:" ],
+      @[ @"uploadTaskWithRequest:fromData:completionHandler:",
+         @"cd_uploadTaskWithRequest:fromData:completionHandler:" ],
+      @[ @"uploadTaskWithRequest:fromFile:",
+         @"cd_uploadTaskWithRequest:fromFile:" ],
+      @[ @"uploadTaskWithRequest:fromFile:completionHandler:",
+         @"cd_uploadTaskWithRequest:fromFile:completionHandler:" ],
+      @[ @"downloadTaskWithRequest:", @"cd_downloadTaskWithRequest:" ],
+      @[ @"downloadTaskWithRequest:completionHandler:",
+         @"cd_downloadTaskWithRequest:completionHandler:" ],
+      @[ @"downloadTaskWithURL:", @"cd_downloadTaskWithURL:" ],
+      @[ @"downloadTaskWithURL:completionHandler:",
+         @"cd_downloadTaskWithURL:completionHandler:" ],
+      @[ @"webSocketTaskWithURL:", @"cd_webSocketTaskWithURL:" ],
+      @[ @"webSocketTaskWithURL:protocols:",
+         @"cd_webSocketTaskWithURL:protocols:" ],
+      @[ @"webSocketTaskWithRequest:", @"cd_webSocketTaskWithRequest:" ],
+    ];
+    NSMutableArray<Class> *sessionClasses = [NSMutableArray array];
+    Class local = NSClassFromString(@"__NSURLSessionLocal");
+    if (local && local != NSURLSession.class)
+      [sessionClasses addObject:local];
+    [sessionClasses addObject:NSURLSession.class];
+    BOOL allOK = CDNetworkProtocolRegistered;
+    for (Class cls in sessionClasses)
+      for (NSArray<NSString *> *pair in pairs)
+        allOK = CDSwizzle(cls, NSSelectorFromString(pair[0]),
+                          NSSelectorFromString(pair[1])) && allOK;
+    for (Class cls in sessionClasses)
+      allOK = CDSwizzleClassMethod(
+          cls, @selector(sessionWithConfiguration:delegate:delegateQueue:),
+          @selector(cd_sessionWithConfiguration:delegate:delegateQueue:))
+          && allOK;
+    NSMutableArray<Class> *socketClasses = [NSMutableArray array];
+    Class localSocket = NSClassFromString(@"__NSURLSessionWebSocketTask");
+    if (localSocket && localSocket != NSURLSessionWebSocketTask.class)
+      [socketClasses addObject:localSocket];
+    [socketClasses addObject:NSURLSessionWebSocketTask.class];
+    for (Class cls in socketClasses) {
+      allOK = CDSwizzle(cls, @selector(sendMessage:completionHandler:),
+                        @selector(cd_sendMessage:completionHandler:)) && allOK;
+      allOK = CDSwizzle(cls, @selector(receiveMessageWithCompletionHandler:),
+                        @selector(cd_receiveMessageWithCompletionHandler:))
+          && allOK;
+    }
+    CDHookState[@"network"] = @(allOK);
+    CDHookState[@"networkEarly"] = @YES;
+    CDHookState[@"protocol"] = @(CDNetworkProtocolRegistered);
+    CDLog([NSString stringWithFormat:
+        @"network early installed ok=%d protocol=%d local=%@",
+        allOK, CDNetworkProtocolRegistered,
+        local ? NSStringFromClass(local) : @"none"]);
+  } @catch (NSException *e) {
+    CDHookState[@"network"] = @NO;
+    CDLog([NSString stringWithFormat:@"network early failed: %@ %@",
+           e.name, e.reason]);
+  }
+}
 
 @interface AVAudioPlayer (Cordz)
 - (BOOL)cd_play;
@@ -1499,7 +2232,7 @@ static void CDScanApply(void) {
 // UILabels, so detection reads every text surface a view exposes (label
 // text, button titles, placeholders, accessibility label/value/elements),
 // walks deeper than the old depth-14 scan, checks every normal window, and
-// re-scans on layout/appearance, not only on the 2.5s timer. Insertion is
+// re-scans on scoped layout/appearance (beta 8: no periodic timer). Insertion is
 // tagged and idempotent; the pill is only a fallback when insertion fails.
 // This runs in safe mode too: the menu entry is safe mode's whole point.
 
@@ -1513,14 +2246,39 @@ static __weak UIView *CDSettingsSectionView;
 static __weak UIButton *CDSettingsPillView;
 
 static void CDSettingsEntryScan(void);
+static void CDPhoenixGateScan(void);
+static void CDPictureInPictureScan(void);
 
+// Beta 8: no periodic timer. Scans run on events only: viewDidAppear,
+// DidBecomeActive, menu close (CDFeaturesApply), and scoped layout for
+// the settings entry. Settings scans are throttled to one per 1.5s.
 static void CDScheduleSettingsScan(void) {
   if (CDMenuOpen || CDSettingsScanScheduled) return;
+  NSTimeInterval elapsed =
+      NSDate.date.timeIntervalSince1970 - CDLastSettingsScan;
+  NSTimeInterval delay = MAX(0.35, 1.5 - elapsed);
   CDSettingsScanScheduled = YES;
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                               (int64_t)(delay * NSEC_PER_SEC)),
                  dispatch_get_main_queue(), ^{
     CDSettingsScanScheduled = NO;
     CDSettingsEntryScan();
+  });
+}
+
+static BOOL CDEventScanScheduled;
+static void CDScheduleEventScans(void) {
+  if (CDMenuOpen || CDEventScanScheduled) return;
+  CDEventScanScheduled = YES;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+                 dispatch_get_main_queue(), ^{
+    CDEventScanScheduled = NO;
+    if (CDMenuOpen) return;
+    CDStage = 2;
+    CDScanApply();
+    CDPhoenixGateScan();
+    CDPictureInPictureScan();
+    if (CDInstalled) CDModsApply();
   });
 }
 
@@ -1531,10 +2289,21 @@ static void CDScheduleSettingsScan(void) {
 @implementation UIView (CordzSettingsScan)
 - (void)cd_layoutSubviews {
   [self cd_layoutSubviews];
-  // Cheap: coalesced + throttled inside the scan. Layout is when Phoenix
-  // rows actually appear, long before the next timer tick.
+  // Scoped hard: layoutSubviews fires constantly, so only a large
+  // in-window container can schedule a settings scan, and only while
+  // the section is not inserted yet or Settings looks visible (last
+  // scan detected it, or our section is in this window). No theme
+  // walk, no mod scans from here; those are appear/active/menu-close.
+  if (CDMenuOpen || !self.window) return;
+  if (self.tag == 0xC04D3 || self.tag == 0xC04D2) return;
+  CGSize size = self.bounds.size;
+  CGSize windowSize = self.window.bounds.size;
+  if (size.width < windowSize.width * 0.8 || size.height < 200) return;
+  BOOL sectionHere = CDSettingsSectionView &&
+      CDSettingsSectionView.window == self.window;
+  if (CDSettingsInsertedState && !CDSettingsDetectedState && !sectionHere)
+    return;
   CDScheduleSettingsScan();
-  CDScheduleThemeWalk();
 }
 @end
 
@@ -1547,6 +2316,7 @@ static void CDScheduleSettingsScan(void) {
   [self cd_viewDidAppear:animated];
   CDScheduleSettingsScan();
   CDScheduleThemeWalk();
+  CDScheduleEventScans();
 }
 @end
 
@@ -1724,26 +2494,55 @@ static UIView *CDInsertionParent(UIView *anchor, UIWindow *window) {
 // Instead record each shifted subview's original Y once and enforce
 // origY + sectionHeight on every scan: never accumulates, never partial,
 // lower sections keep their original spacing.
-static NSMapTable<UIView *, NSNumber *> *CDShiftedOrigY;
+// Beta 8: each shifted view carries its own original Y as an
+// associated object, recorded once and never recaptured from an
+// already-shifted frame. The weak registry exists only so a reinsert
+// into a different parent can clear every association (the map reset).
+static char CDShiftOrigYKey;
+static NSHashTable<UIView *> *CDShiftedViews;
 static __weak UIView *CDShiftParent;
 static CGFloat CDShiftInsertY;
 static CGFloat CDShiftAmount;
 static CGFloat CDShiftOrigContentHeight;
 static CGFloat CDShiftOrigParentHeight;
+static CGRect CDShiftSectionFrame;
+static BOOL CDShiftSectionFrameValid;
+
+static NSNumber *CDShiftOrigY(UIView *view) {
+  return objc_getAssociatedObject(view, &CDShiftOrigYKey);
+}
+
+static void CDShiftRecordOrigY(UIView *view, CGFloat origY) {
+  if (CDShiftOrigY(view)) return; // once, never recapture shifted Y
+  objc_setAssociatedObject(view, &CDShiftOrigYKey, @(origY),
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  if (!CDShiftedViews)
+    CDShiftedViews = [NSHashTable weakObjectsHashTable];
+  [CDShiftedViews addObject:view];
+}
+
+static void CDShiftResetAssociations(void) {
+  for (UIView *view in CDShiftedViews.allObjects)
+    objc_setAssociatedObject(view, &CDShiftOrigYKey, nil,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  [CDShiftedViews removeAllObjects];
+}
 
 static void CDEnforceSettingsShift(UIView *parent, UIView *section) {
   if (!parent || parent != CDShiftParent || CDShiftAmount <= 0) return;
-  if (!CDShiftedOrigY)
-    CDShiftedOrigY = [NSMapTable weakToStrongObjectsMapTable];
+  // Phoenix relayout must not move/resize our section either.
+  if (section && CDShiftSectionFrameValid &&
+      !CGRectEqualToRect(section.frame, CDShiftSectionFrame))
+    section.frame = CDShiftSectionFrame;
   for (UIView *sub in parent.subviews) {
     if (sub == section) continue;
-    NSNumber *orig = [CDShiftedOrigY objectForKey:sub];
+    NSNumber *orig = CDShiftOrigY(sub);
     if (!orig) {
       // New row Phoenix added after insertion, in original coordinates:
       // record and shift it once. Rows above the section stay untouched.
       if (sub.frame.origin.y < CDShiftInsertY - 1) continue;
-      orig = @(sub.frame.origin.y);
-      [CDShiftedOrigY setObject:orig forKey:sub];
+      CDShiftRecordOrigY(sub, sub.frame.origin.y);
+      orig = CDShiftOrigY(sub);
     }
     CGFloat wantY = orig.doubleValue + CDShiftAmount;
     if (fabs(sub.frame.origin.y - wantY) > 0.5) {
@@ -1799,17 +2598,35 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
     child = child.superview;
   CGFloat insertY = (child.superview == parent)
       ? child.frame.origin.y : anchorFrame.origin.y;
+  // Reinsert into a different parent: the old associations describe a
+  // different list, reset them. Same parent with associations still
+  // live: rows are still shifted, so derive originals from the
+  // recorded values instead of recapturing shifted frames/heights.
+  BOOL sameParentShifted = (parent == CDShiftParent) &&
+      CDShiftAmount > 0 && CDShiftedViews.count > 0;
+  if (parent != CDShiftParent) CDShiftResetAssociations();
+  NSNumber *childOrigY = CDShiftOrigY(child);
+  if (sameParentShifted && childOrigY) insertY = childOrigY.doubleValue;
   section.frame = CGRectMake(sectionX, insertY, width,
                              section.frame.size.height);
+  UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
+      ? (UIScrollView *)parent : CDScrollAncestor(parent);
+  CGFloat origContentHeight = scroll ? scroll.contentSize.height : 0;
+  CGFloat origParentHeight = parent.frame.size.height;
+  if (sameParentShifted) {
+    if (origContentHeight > CDShiftAmount)
+      origContentHeight -= CDShiftAmount;
+    if (origParentHeight > CDShiftAmount)
+      origParentHeight -= CDShiftAmount;
+  }
   // Record originals before shifting anything.
   CDShiftParent = parent;
   CDShiftInsertY = insertY;
   CDShiftAmount = section.frame.size.height;
-  CDShiftedOrigY = [NSMapTable weakToStrongObjectsMapTable];
-  UIScrollView *scroll = [parent isKindOfClass:UIScrollView.class]
-      ? (UIScrollView *)parent : CDScrollAncestor(parent);
-  CDShiftOrigContentHeight = scroll ? scroll.contentSize.height : 0;
-  CDShiftOrigParentHeight = parent.frame.size.height;
+  CDShiftSectionFrame = section.frame;
+  CDShiftSectionFrameValid = YES;
+  CDShiftOrigContentHeight = origContentHeight;
+  CDShiftOrigParentHeight = origParentHeight;
   [parent addSubview:section];
   CDEnforceSettingsShift(parent, section);
   [parent bringSubviewToFront:section];
@@ -1848,7 +2665,7 @@ static void CDShowSettingsPill(UIWindow *window) {
 static void CDSettingsEntryScan(void) {
   if (CDMenuOpen) return;
   NSTimeInterval now = NSDate.date.timeIntervalSince1970;
-  if (now - CDLastSettingsScan < 0.4) return;
+  if (now - CDLastSettingsScan < 1.5) return;
   CDLastSettingsScan = now;
   @try {
     // Every normal window in the active scene, best signal score wins.
@@ -2265,31 +3082,17 @@ void CDFeaturesInstall(void) {
   if (CDInstalled) return;
   CDInstalled = YES;
   CDStage = 1;
-  CDHookState = [NSMutableDictionary dictionary];
+  if (!CDHookState) CDHookState = [NSMutableDictionary dictionary];
+  // Network hooks normally installed in the constructor; this is only a
+  // fallback and is a guarded no-op when they already are (or in safe
+  // mode, where they stay off entirely).
+  CDFeaturesInstallNetworkEarly();
+  if (!CDHookState[@"network"]) CDHookState[@"network"] = @NO;
+  BOOL net = [CDHookState[@"network"] boolValue];
   @try {
-    BOOL net = CDSwizzle(NSURLSession.class,
-                         @selector(dataTaskWithRequest:completionHandler:),
-                         @selector(cd_dataTaskWithRequest:completionHandler:));
-    CDHookState[@"network"] = @(net);
     BOOL shake = CDSwizzle(UIWindow.class, @selector(motionEnded:withEvent:),
                            @selector(cd_motionEnded:withEvent:));
     CDHookState[@"shake"] = @(shake);
-    CDSwizzle(NSURLSession.class,
-              @selector(dataTaskWithURL:completionHandler:),
-              @selector(cd_dataTaskWithURL:completionHandler:));
-    CDSwizzle(NSURLSession.class,
-              @selector(uploadTaskWithRequest:fromData:completionHandler:),
-              @selector(cd_uploadTaskWithRequest:fromData:completionHandler:));
-    CDSwizzle(NSURLSession.class, @selector(webSocketTaskWithURL:),
-              @selector(cd_webSocketTaskWithURL:));
-    CDSwizzle(NSURLSession.class, @selector(webSocketTaskWithRequest:),
-              @selector(cd_webSocketTaskWithRequest:));
-    CDSwizzle(NSURLSessionWebSocketTask.class,
-              @selector(sendMessage:completionHandler:),
-              @selector(cd_sendMessage:completionHandler:));
-    CDSwizzle(NSURLSessionWebSocketTask.class,
-              @selector(receiveMessageWithCompletionHandler:),
-              @selector(cd_receiveMessageWithCompletionHandler:));
     BOOL audio = CDSwizzle(AVAudioPlayer.class, @selector(play),
                            @selector(cd_play));
     CDHookState[@"audio"] = @(audio);
@@ -2327,7 +3130,6 @@ void CDFeaturesInstall(void) {
         CDSwizzle(CAShapeLayer.class, @selector(setStrokeColor:),
                   @selector(cd_setStrokeColor:));
     CDHookState[@"theme"] = @(themeHooks);
-    CDThemeApplyAll();
     CDModsInstall();
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
            net, shake, CDSafeMode]);
@@ -2347,24 +3149,32 @@ void CDFeaturesInstall(void) {
               usingBlock:^(__unused NSNotification *note) {
     CDCounterLabel.hidden = YES;
   }];
-  // Periodic defensive scans; cheap when the scan mods are off.
-  [NSTimer scheduledTimerWithTimeInterval:2.5 repeats:YES
-                                    block:^(__unused NSTimer *timer) {
-    CDStage = 2;
-    CDScanApply();
-    CDSettingsEntryScan();
-    CDPhoenixGateScan();
-    if (CDThemeActive) CDThemeApplyAll();
-    CDPictureInPictureScan();
-    if (!CDMenuOpen) CDModsApply();
+  // Beta 8: no periodic timer. Foregrounding re-applies everything;
+  // viewDidAppear and menu close cover the rest (see
+  // CDScheduleEventScans / CDFeaturesApply).
+  [[NSNotificationCenter defaultCenter]
+      addObserverForName:UIApplicationDidBecomeActiveNotification
+                  object:nil queue:NSOperationQueue.mainQueue
+              usingBlock:^(__unused NSNotification *note) {
+    CDFeaturesApply();
   }];
+  CDStage = 2;
+  CDFeaturesApply();
 }
 
+// Apply = theme + every scan-based feature, once. Called on menu
+// close, DidBecomeActive, install, and menu toggles (theme only while
+// the menu is open, so Cordz never scans/restyles itself).
 void CDFeaturesApply(void) {
+  if (CDInstalled) CDStage = 2;
   CDThemeApplyAll();
+  if (CDMenuOpen) return;
   CDScanApply();
   CDLastSettingsScan = 0;
   CDSettingsEntryScan();
+  CDPhoenixGateScan();
+  CDPictureInPictureScan();
+  if (CDInstalled) CDModsApply();
 }
 
 NSString *CDFeaturesDiagnostics(void) {
@@ -2375,6 +3185,14 @@ NSString *CDFeaturesDiagnostics(void) {
   [out appendFormat:@"Hooks: network=%@ shake=%@ settingsScan=%@\n",
        CDHookState[@"network"] ?: @"?", CDHookState[@"shake"] ?: @"?",
        CDHookState[@"settingsScan"] ?: @"?"];
+  NSDictionary *netCounters = [CDSettings.shared counters];
+  [out appendFormat:@"Network: early=%@ protocol=%@ "
+       @"messagePostsSeen=%@ rewrites=%@ (this launch %ld/%ld)\n",
+       CDNetworkEarlyInstalled ? @"yes" : @"no",
+       CDNetworkProtocolRegistered ? @"yes" : @"no",
+       netCounters[@"network.messagePostsSeen"] ?: @0,
+       netCounters[@"network.rewrites"] ?: @0,
+       (long)CDNetworkPostsSeenSession, (long)CDNetworkRewritesSession];
   [out appendFormat:@"Settings entry: detected=%@ inserted=%@ pill=%@\n",
        CDSettingsDetectedState ? @"yes" : @"no",
        CDSettingsInsertedState ? @"yes" : @"no",
@@ -2396,16 +3214,11 @@ NSString *CDFeaturesDiagnostics(void) {
            ? @"ON" : @"off"];
   [out appendFormat:@"Settings entry last state: %@\n",
        CDSettingsMissReason ?: @"unknown"];
-  [out appendFormat:@"Tier 1 mods: %lu/%lu implemented, %lu coming\n",
-       (unsigned long)[CDData implementedCountForTier:1],
-       (unsigned long)[CDData tierOneMods].count,
-       (unsigned long)([CDData tierOneMods].count -
-                       [CDData implementedCountForTier:1])];
-  [out appendFormat:@"Tier 2 mods: %lu/%lu implemented, %lu coming\n",
-       (unsigned long)[CDData implementedCountForTier:2],
-       (unsigned long)[CDData tierTwoMods].count,
-       (unsigned long)([CDData tierTwoMods].count -
-                       [CDData implementedCountForTier:2])];
+  [out appendFormat:@"Mods: %lu working, %lu partial, %lu coming (of %lu)\n",
+       (unsigned long)[CDData implementedCount],
+       (unsigned long)[CDData partialCount],
+       (unsigned long)[CDData comingCount],
+       (unsigned long)[CDData allMods].count];
   [out appendString:CDModsDiagnostics()];
   NSDictionary *counters = [CDSettings.shared counters];
   if (counters.count) {

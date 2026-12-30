@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "force-owner-crown"
 name = "ForceOwnerCrown"
-description = "Owner crown next to usernames, even in large servers."
-version = "1.0.0-beta.7"
+description = "Coming: owner crown next to usernames, even in large servers."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "coming"
 icon = "crown"
 built_in = true
 permissions = ["ui.patch"]

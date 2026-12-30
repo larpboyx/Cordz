@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "message-link-embeds"
 name = "MessageLinkEmbeds"
-description = "Preview card for linked Discord messages."
-version = "1.0.0-beta.7"
+description = "Partial: preview card for linked Discord messages."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "partial"
 icon = "link.circle"
 built_in = true
 permissions = ["discord.api", "ui.insert"]

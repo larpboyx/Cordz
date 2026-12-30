@@ -5,8 +5,10 @@
 #import "CDSettings.h"
 
 // Cordz entry point. Clean-built: no astral or Vencord code. The constructor
-// only arms safe mode; hooks install after the app is active, staged, so a
-// bad launch can never take Discord down with it.
+// arms safe mode, then installs only the network layer early (beta 8: so
+// Discord's first sessions/requests are covered); every other hook still
+// installs after the app is active, staged, so a bad launch can never take
+// Discord down with it. Safe mode skips the early network install too.
 
 // CDMenuViewController (CDClose) is declared in CDMenu.h (imported above);
 // its implementation lives below, with the menu window it closes.
@@ -121,10 +123,15 @@ static void CDStageOne(void) {
     return;
   }
   NSLog(@"[Cordz] ctor in %@", exe);
-  // Arm safe mode first, install nothing in the constructor.
+  // Arm safe mode first, then the network layer only; the rest stays
+  // staged after activation. Early install skips itself in safe mode.
   @try { CDFeaturesArmSafeMode(); }
   @catch (NSException *e) {
     NSLog(@"[Cordz] safe mode arm failed: %@ %@", e.name, e.reason);
+  }
+  @try { CDFeaturesInstallNetworkEarly(); }
+  @catch (NSException *e) {
+    NSLog(@"[Cordz] network early failed: %@ %@", e.name, e.reason);
   }
   dispatch_async(dispatch_get_main_queue(), ^{
     [[NSNotificationCenter defaultCenter]

@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "decor"
 name = "Decor"
-description = "Your Decor avatar decoration, rendered locally."
-version = "1.0.0-beta.7"
+description = "Partial: your Decor avatar decoration, rendered locally."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "partial"
 icon = "sparkles"
 built_in = true
 permissions = ["network", "ui.patch"]

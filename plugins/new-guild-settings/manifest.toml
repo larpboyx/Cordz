@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "new-guild-settings"
 name = "NewGuildSettings"
-description = "Auto-mute and configure servers when you join."
-version = "1.0.0-beta.7"
+description = "Partial: auto-mute and configure servers when you join."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "gearshape.2"
 built_in = true
 permissions = ["discord.guilds", "discord.api"]

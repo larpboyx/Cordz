@@ -3,7 +3,7 @@
 id = "write-uppercase"
 name = "WriteUppercase"
 description = "Capitalises the first letter of each sentence you send. BetterDiscord idea."
-version = "1.0.0-beta.7"
+version = "1.0.0-beta.8"
 tier = 2
 status = "implemented"
 icon = "textformat.abc"

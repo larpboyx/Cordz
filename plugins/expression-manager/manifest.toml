@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "expression-manager"
 name = "ExpressionManager"
-description = "Long-press a custom emoji message to clone it to your server."
-version = "1.0.0-beta.7"
+description = "Coming: long-press a custom emoji message to clone it to your server."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "coming"
 icon = "face.smiling.inverse"
 built_in = true
 permissions = ["discord.api", "ui.message_actions"]

@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.7";
+NSString *const CDVersion = @"1.0.0-beta.8";
 
 @implementation CDSettings
 
@@ -13,6 +13,17 @@ NSString *const CDVersion = @"1.0.0-beta.7";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.8" : @[
+      @{@"icon" : @"bolt.fill",
+        @"title" : @"Faster, plugins actually fire",
+        @"description" : @"Network hooks now install at launch, before Discord connects, so send mods like ClearURLs, TextReplace and SilentMessageToggle see your real messages. The constant background scanning is gone; Cordz only works when screens change."},
+      @{@"icon" : @"checkmark.seal.fill",
+        @"title" : @"Honest mod labels",
+        @"description" : @"109 mods rechecked: 16 working, 35 partial, 58 coming. Cards that cannot work on Discord's current UI say Coming instead of pretending."},
+      @{@"icon" : @"gearshape.fill",
+        @"title" : @"Settings fixed",
+        @"description" : @"The cordz section in Discord Settings no longer shifts rows further every time it redraws, and Diagnostics now counts message posts seen and rewrites."},
+    ],
     @"1.0.0-beta.7" : @[
       @{@"icon" : @"paintpalette.fill",
         @"title" : @"New grey menu",

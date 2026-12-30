@@ -3,7 +3,7 @@
 id = "favorite-media"
 name = "FavoriteMedia"
 description = "Coming: favourite GIFs and media into a picker. Needs local storage plus picker UI. BetterDiscord idea by Dastan."
-version = "1.0.0-beta.7"
+version = "1.0.0-beta.8"
 tier = 2
 status = "coming"
 icon = "heart"

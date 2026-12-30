@@ -1,14 +1,14 @@
 # ValidUser
 
-Fixes mentions showing as unknown user.
+Coming: fixes mentions showing as unknown user.
 
 - Tier: 1
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: coming
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `person.crop.circle.badge.checkmark`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Coming in a later beta. The card is in Cordz > Plugins with the toggle disabled; it is not faked as working.
 
 No gear settings; the toggle is the whole control.
 

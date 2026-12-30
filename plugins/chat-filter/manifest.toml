@@ -3,7 +3,7 @@
 id = "chat-filter"
 name = "ChatFilter"
 description = "Censors words you list in messages you send. BetterDiscord idea."
-version = "1.0.0-beta.7"
+version = "1.0.0-beta.8"
 tier = 2
 status = "implemented"
 icon = "line.3.horizontal.decrease.circle"

@@ -1,14 +1,14 @@
 # ImplicitRelationships
 
-Relationship data Cordz has cached. Gear opens it.
+Partial: relationship data Cordz has cached. Gear opens it.
 
 - Tier: 2
-- Status: implemented
-- Version: 1.0.0-beta.7
+- Status: partial
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `person.2`
 - Permissions used: `discord.relationships`, `ui.dialogs`
 
-Implemented in Cordz 1.0.0-beta.7. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Partial: real code, unreliable surface. The card is in Cordz > Plugins with 
 
 Gear settings: View relationships.
 

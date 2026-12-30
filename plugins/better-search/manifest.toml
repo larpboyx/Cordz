@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "better-search"
 name = "BetterSearch"
-description = "Search operator bar: from:, in:, has:, before:, after:."
-version = "1.0.0-beta.7"
+description = "Coming: search operator bar: from:, in:, has:, before:, after:."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "coming"
 icon = "magnifyingglass"
 built_in = true
 permissions = ["ui.insert"]

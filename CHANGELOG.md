@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.0-beta.8
+
+Core rearchitecture after audit: 92 "implemented" was really
+3 working / 41 partial / 48 fake. Clean-room, no astral code.
+
+- Early network core installs in the constructor (after safe mode
+  arms), before Discord makes its sessions: all NSURLSession task
+  variants on the private session class too, plus an NSURLProtocol
+  for Discord message/attachment posts and GET /users/@me.
+  HTTPBody, body streams and multipart payload_json are rewritten;
+  attachment filenames anonymised in the slot JSON too.
+- Send mods end-to-end: ClearURLs, SilentMessageToggle (incl.
+  /silent), NoReplyMention, TextReplace, SendTimestamps,
+  AnonymiseFileNames, CustomCommands, BetterFormattingRedux,
+  ChatFilter, WriteUppercase, UncompressedImages,
+  GoogleSearchReplace, SilentTyping. Diagnostics counts
+  network.messagePostsSeen and network.rewrites.
+- 2.5s mega-timer deleted. Settings/theme/gate work is
+  event-driven (appear, active, menu close); layout hook scoped
+  and throttled. Settings shift uses associated-object originals,
+  never recaptures shifted rows.
+- Honest catalog: 16 implemented / 35 partial / 58 coming of 109,
+  enforced by checks.py; Partial cards keep enabled toggles and
+  say Partial; Coming toggles disabled. UILabel-text mods that
+  cannot fire on Phoenix demoted to Coming.
+
 ## 1.0.0-beta.7
 
 Menu rebuilt to Dieu's trimmed grey mockup (presentation layer only;

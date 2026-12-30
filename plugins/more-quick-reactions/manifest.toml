@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "more-quick-reactions"
 name = "MoreQuickReactions"
-description = "Extra quick reactions bar over the composer."
-version = "1.0.0-beta.7"
+description = "Partial: extra quick reactions bar over the composer."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "partial"
 icon = "heart.circle.fill"
 built_in = true
 permissions = ["ui.composer"]

@@ -4,7 +4,7 @@ Coming: browser-style channel tabs. Desktop navigation feature with no phone equ
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.7
+- Version: 1.0.0-beta.8
 - Icon: SF Symbol `rectangle.split.3x1`
 - Permissions used: `ui.patch`
 

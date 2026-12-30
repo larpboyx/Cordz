@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "better-chat-names"
 name = "BetterChatNames"
-description = "Channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea."
-version = "1.0.0-beta.7"
+description = "Coming: channel names read clean: capitalised, dashes and underscores become spaces. BetterDiscord idea."
+version = "1.0.0-beta.8"
 tier = 2
-status = "implemented"
+status = "coming"
 icon = "text.bubble.fill"
 built_in = true
 permissions = ["ui.patch"]

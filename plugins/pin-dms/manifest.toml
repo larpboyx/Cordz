@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "pin-dms"
 name = "PinDMs"
-description = "Pin private channels to the top of your DM list."
-version = "1.0.0-beta.7"
+description = "Partial: pin private channels to the top of your DM list."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "partial"
 icon = "pin"
 built_in = true
 permissions = ["storage", "ui.patch"]

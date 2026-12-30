@@ -2,10 +2,10 @@
 # Do not edit by hand; edit the catalog and re-run the generator.
 id = "voice-download"
 name = "VoiceDownload"
-description = "Download voice messages to Files."
-version = "1.0.0-beta.7"
+description = "Coming: download voice messages to Files."
+version = "1.0.0-beta.8"
 tier = 1
-status = "implemented"
+status = "coming"
 icon = "arrow.down.circle"
 built_in = true
 permissions = ["files.read"]
