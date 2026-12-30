@@ -37,6 +37,8 @@ extern NSString *const CDVersion;
 // muted. Derived from the theme row so every theme recolors the whole
 // client, not just the accent.
 - (NSDictionary<NSString *, UIColor *> *)themePalette;
+// YES when a non-Discord theme is selected and ClientTheme is on.
+- (BOOL)themeActive;
 + (UIColor *)colorFromHex:(NSString *)hex;
 // [name, accentHex, bgHex, cardHex, credit]; "Discord" = default, off.
 + (NSArray<NSArray<NSString *> *> *)themes;

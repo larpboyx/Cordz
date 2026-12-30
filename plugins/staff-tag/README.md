@@ -4,7 +4,7 @@ Coming: crown/tag for server owners and admins. Needs owner/admin data per user.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `crown.fill`
 - Permissions used: `ui.patch`
 

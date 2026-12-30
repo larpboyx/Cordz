@@ -4,7 +4,7 @@ Coming: long-press a custom emoji message to clone it to your server.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `face.smiling.inverse`
 - Permissions used: `discord.api`, `ui.message_actions`
 

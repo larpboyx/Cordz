@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface CDMenuViewController : UIViewController
 // page: nil = Settings home, else cordz|plugins|design|marketplace|updates
 - (instancetype)initWithPage:(nullable NSString *)page;
+- (NSString *)pageName;
 // What's New: shows the current version's sheet if not dismissed yet
 // (cordz.whatsNew.seen). Safe to call on every launch.
 + (void)presentWhatsNewIfNeededFrom:(UIViewController *)presenter;

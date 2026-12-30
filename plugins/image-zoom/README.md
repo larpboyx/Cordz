@@ -4,7 +4,7 @@ Partial: long-press any image for a full-screen zoom viewer.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `magnifyingglass.circle`
 - Permissions used: `ui.dialogs`
 

@@ -3,7 +3,7 @@
 id = "disable-call-idle"
 name = "DisableCallIdle"
 description = "Partial: dismisses DM call idle/AFK prompts automatically."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "partial"
 icon = "phone.connection"

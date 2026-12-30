@@ -4,7 +4,7 @@ Coming: owner crown next to usernames, even in large servers.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `crown`
 - Permissions used: `ui.patch`
 

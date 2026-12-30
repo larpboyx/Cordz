@@ -3,7 +3,7 @@
 id = "better-nsfw-tag"
 name = "BetterNsfwTag"
 description = "Coming: NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "coming"
 icon = "exclamationmark.triangle"

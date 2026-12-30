@@ -4,7 +4,7 @@ Coming: rename roles locally with your own rules. BetterDiscord idea by DevilBro
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `person.badge.key`
 - Permissions used: `ui.patch`
 

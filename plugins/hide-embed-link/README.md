@@ -4,7 +4,7 @@ Coming: hides bare link labels under embeds. BetterDiscord idea by Dastan.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `link.badge.minus`
 - Permissions used: `ui.patch`
 

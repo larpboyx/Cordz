@@ -4,7 +4,7 @@ Coming: NSFW channel names get a clear [NSFW] tag. BetterDiscord idea by DevilBr
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `exclamationmark.triangle`
 - Permissions used: `ui.patch`
 

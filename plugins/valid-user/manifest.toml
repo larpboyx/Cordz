@@ -3,7 +3,7 @@
 id = "valid-user"
 name = "ValidUser"
 description = "Coming: fixes mentions showing as unknown user."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "person.crop.circle.badge.checkmark"

@@ -11,7 +11,7 @@
 <br />
 
 [![Stars](https://img.shields.io/github/stars/dmanase2030/Cordz?style=for-the-badge&labelColor=0c0c0c&color=ff6fb5)](https://github.com/dmanase2030/Cordz/stargazers)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.8-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.9-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](CHANGELOG.md)
 [![Plugins](https://img.shields.io/badge/built--in_plugins-109-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](plugins/README.md)
 [![Platform](https://img.shields.io/badge/platform-iOS-ff6fb5?style=for-the-badge&labelColor=0c0c0c)](#installation)
 
@@ -50,7 +50,7 @@ Cordz will never ship fake Nitro, ad blocking, premium spoofing or paywall remov
 
 ### Installation
 
-Cordz is in beta: the current version is **1.0.0-beta.8**. There is no public download yet; builds are made from this repository.
+Cordz is in beta: the current version is **1.0.0-beta.9**. There is no public download yet; builds are made from this repository.
 
 | Platform | Package |
 | --- | --- |
@@ -61,7 +61,7 @@ To build the sideload IPA:
 
 1. CircleCI > Cordz > **Trigger Pipeline** on branch `main` — a fresh trigger, not Rerun.
 2. Add parameter `ipa_url` = direct link to your decrypted Discord IPA. Optional `bundle_id` bakes in your certificate's App ID.
-3. Download `cordz-1.0.0-beta.8.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
+3. Download `cordz-1.0.0-beta.9.ipa` from the `build-ipa` job's Artifacts (`cordz-ipa/`), sign with ESign, install over Discord.
 4. Open Discord: What's New should show on first load, and a shake opens Cordz. Screenshot the menu and Cordz > Diagnostics and send both back.
 
 No `ipa_url` means checks only: static checks on Linux, no Mac credits spent.

@@ -4,7 +4,7 @@ Coming: renders the avatars of users who reacted to a message.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `heart.circle`
 - Permissions used: `ui.patch`
 

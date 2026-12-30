@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.0.0-beta.9
+
+- Cordz pages open inside Discord Settings like normal settings
+  subpages (child page over the Settings container, push-style
+  slide, edge swipe-back). Back restores the full Settings list and
+  scroll position; the old separate window + stripped cordz-only
+  back page is gone for Settings rows. Shake/pill still present
+  Cordz directly. Injected section never leaves Discord's hierarchy.
+- Plugins page shows installed plugins at the top: imported plugins
+  and enabled built-in mods, each with toggle, gear where supported,
+  and delete for imports. Empty state links to Marketplace and Import.
+- Themes apply live: cached resolved palette, theme color
+  interception installs in the constructor when a theme is active
+  (surfaces themed as Discord builds them), existing surfaces
+  recolor in an incremental chunked walk (visible window first,
+  already-themed nodes skipped via cached original->themed mapping,
+  recorded originals mapped on theme switch). No exit/relaunch for
+  themes; "Discord" theme restores exactly, also live. Injected
+  cordz section and Cordz pages follow the theme palette instead of
+  staying dark grey. Repeat walks on viewDidAppear skipped when the
+  theme is already applied. Architecture idea (token remap at
+  render time, instant apply) from astral; clean-room, no code copied.
+- Page-open lag fixed: pages built twice per open (viewDidLoad +
+  viewWillAppear), long lists (109 mods, marketplace grid, themes)
+  built eagerly in one blocking pass, hex colors and SF Symbols
+  re-rendered per row, catalog/counts rebuilt per call, search
+  rebuilt per keystroke, and the theme walk ran 0.6s after every
+  page open (plus synchronously on toggles) with a per-view layer
+  budget and O(n^2) layer recoloring. Now: single build, chunked
+  list building, cached colors/symbols/catalog, debounced search,
+  theme/scans deferred until the menu closes, menu pages reused
+  between opens, Marketplace Get updates in place.
+
 ## 1.0.0-beta.8
 
 Core rearchitecture after audit: 92 "implemented" was really

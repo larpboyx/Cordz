@@ -4,7 +4,7 @@ Coming: stops the typing dots animation.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `ellipsis`
 - Permissions used: `ui.patch`
 

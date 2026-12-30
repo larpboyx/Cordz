@@ -4,7 +4,7 @@ Partial: hide attachments and embeds on single messages.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `photo.slash`
 - Permissions used: `ui.message_actions`
 

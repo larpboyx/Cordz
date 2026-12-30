@@ -3,7 +3,7 @@
 id = "image-zoom"
 name = "ImageZoom"
 description = "Partial: long-press any image for a full-screen zoom viewer."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "partial"
 icon = "magnifyingglass.circle"

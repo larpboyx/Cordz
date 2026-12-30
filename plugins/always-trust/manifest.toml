@@ -3,7 +3,7 @@
 id = "always-trust"
 name = "AlwaysTrust"
 description = "Partial: skips the untrusted domain / suspicious file popup."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "partial"
 icon = "checkmark.shield"

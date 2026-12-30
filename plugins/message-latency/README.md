@@ -4,7 +4,7 @@ Partial: marks messages that took a while to send.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `gauge.with.dots.needle.33percent`
 - Permissions used: `ui.patch`
 

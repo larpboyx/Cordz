@@ -3,7 +3,7 @@
 id = "implicit-relationships"
 name = "ImplicitRelationships"
 description = "Partial: relationship data Cordz has cached. Gear opens it."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "partial"
 icon = "person.2"

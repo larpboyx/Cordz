@@ -4,7 +4,7 @@ Coming: your USRBG profile banner, rendered locally.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `photo.artframe`
 - Permissions used: `network`, `ui.patch`
 

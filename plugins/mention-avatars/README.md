@@ -4,7 +4,7 @@ Coming: shows avatars and role icons inside mentions.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `at.circle`
 - Permissions used: `ui.patch`
 

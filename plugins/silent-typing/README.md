@@ -4,11 +4,11 @@ Hide that you are typing. Account-risk note: client mods break Discord ToS.
 
 - Tier: 2
 - Status: implemented
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `ellipsis.bubble.fill`
 - Permissions used: `gateway.send`
 
-Implemented in Cordz 1.0.0-beta.8. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.9. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

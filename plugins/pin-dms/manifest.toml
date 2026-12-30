@@ -3,7 +3,7 @@
 id = "pin-dms"
 name = "PinDMs"
 description = "Partial: pin private channels to the top of your DM list."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "partial"
 icon = "pin"

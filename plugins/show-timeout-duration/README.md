@@ -4,7 +4,7 @@ Coming: shows how long a timeout has left.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `hourglass`
 - Permissions used: `ui.patch`
 

@@ -4,7 +4,7 @@ Coming: your own quotes on Discord's loading screen.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `quote.bubble`
 - Permissions used: `ui.patch`
 

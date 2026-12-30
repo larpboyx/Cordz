@@ -4,7 +4,7 @@ Coming: rename how users appear in your client.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `person.crop.circle.badge.pencil`
 - Permissions used: `ui.patch`
 

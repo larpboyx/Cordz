@@ -4,7 +4,7 @@ Partial: group DMs Cordz knows about. Gear opens the list.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `person.3.fill`
 - Permissions used: `discord.relationships`, `ui.dialogs`
 

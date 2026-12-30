@@ -4,7 +4,7 @@ Coming: picking a sticker inserts it instead of sending instantly.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `face.smiling`
 - Permissions used: `ui.patch`
 

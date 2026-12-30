@@ -359,14 +359,29 @@
 }
 
 + (NSArray<NSDictionary *> *)allMods {
-  return [[self tierOneMods] arrayByAddingObjectsFromArray:[self tierTwoMods]];
+  // Beta 9: was a fresh 109-entry array on every call (several per page
+  // open). Build once, reuse.
+  static NSArray<NSDictionary *> *mods;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    mods = [[self tierOneMods]
+        arrayByAddingObjectsFromArray:[self tierTwoMods]];
+  });
+  return mods;
 }
 
 + (NSUInteger)countForStatus:(NSString *)status tier:(NSInteger)tier {
+  static NSMutableDictionary<NSString *, NSNumber *> *cache;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+  NSString *key = [NSString stringWithFormat:@"%ld:%@", (long)tier, status];
+  NSNumber *cached = cache[key];
+  if (cached) return cached.unsignedIntegerValue;
   NSUInteger count = 0;
   for (NSDictionary *mod in (tier == 2 ? [self tierTwoMods]
                                         : [self tierOneMods]))
     if ([mod[@"status"] isEqualToString:status]) count++;
+  cache[key] = @(count);
   return count;
 }
 
@@ -383,9 +398,14 @@
 }
 
 + (NSDictionary *)modWithID:(NSString *)modID {
-  for (NSDictionary *mod in [self allMods])
-    if ([mod[@"id"] isEqualToString:modID]) return mod;
-  return nil;
+  static NSDictionary<NSString *, NSDictionary *> *byID;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    NSMutableDictionary *map = [NSMutableDictionary dictionary];
+    for (NSDictionary *mod in [self allMods]) map[mod[@"id"]] = mod;
+    byID = [map copy];
+  });
+  return byID[modID];
 }
 
 + (NSUInteger)implementedCount {

@@ -1488,6 +1488,11 @@ static NSInteger CDThemeLayerCount;
 static NSInteger CDThemeWindowCount;
 static NSInteger CDThemeSuppressDepth;
 static NSMapTable<CALayer *, NSMutableDictionary *> *CDThemeLayerOriginals;
+static NSString *CDThemePaletteName;
+static NSString *CDThemeAppliedName;
+static BOOL CDThemeAppliedActive;
+static NSUInteger CDThemeGeneration;
+static __weak UIView *CDSettingsSectionView;
 
 // Cordz builds its own views off-hierarchy, where the ancestor check
 // cannot see the cordz.menu root yet. Builders bracket construction
@@ -1501,12 +1506,51 @@ static BOOL CDThemeWalkScheduled;
 static void CDThemeRefreshState(void) {
   BOOL active = !CDSafeMode && CDOn(@"client-theme") &&
       ![CDSettings.shared.themeName isEqualToString:@"Discord"];
-  if (active) {
+  if (active &&
+      ![CDThemePaletteName isEqualToString:CDSettings.shared.themeName]) {
+    // Resolved palette is cached in CDSettings; the color map cache
+    // only resets when the theme actually changes, so repeat applies
+    // (appear, menu close) hit cached original->themed mappings.
     CDThemePalette = CDSettings.shared.themePalette;
+    CDThemePaletteName = [CDSettings.shared.themeName copy];
     if (!CDThemeCache) CDThemeCache = [NSMutableDictionary dictionary];
     [CDThemeCache removeAllObjects];
   }
   CDThemeActive = active;
+}
+
+// The injected cordz section follows the theme like the Discord cards
+// around it (it used to stay dark grey on a themed Settings). Menu
+// pages read palette colors directly when they build; the section is
+// built once, so repaint it here on every theme apply/insert.
+static void CDRepaintSettingsSection(void) {
+  UIView *section = CDSettingsSectionView;
+  if (!section) return;
+  CDThemeRefreshState();
+  NSDictionary *pal = CDThemeActive ? CDThemePalette : nil;
+  UIColor *card = pal ? pal[@"card"] : [CDSettings colorFromHex:@"#2c2c32"];
+  UIColor *text = pal ? pal[@"text"] : [CDSettings colorFromHex:@"#f3f3f3"];
+  UIColor *headerColor =
+      pal ? pal[@"text"] : [CDSettings colorFromHex:@"#f2f3f5"];
+  UIColor *muted = pal ? pal[@"muted"] : [CDSettings colorFromHex:@"#949ba4"];
+  CDThemeSuppressBegin();
+  for (UIView *sub in section.subviews) {
+    if ([sub isKindOfClass:UILabel.class]) {
+      ((UILabel *)sub).textColor = headerColor;
+      continue;
+    }
+    sub.backgroundColor = card;
+    for (UIView *row in sub.subviews) {
+      for (UIView *part in row.subviews) {
+        if ([part isKindOfClass:UILabel.class])
+          ((UILabel *)part).textColor = text;
+        else if ([part isKindOfClass:UIImageView.class])
+          part.tintColor =
+              part.frame.size.width <= 16 ? muted : text;
+      }
+    }
+  }
+  CDThemeSuppressEnd();
 }
 
 static BOOL CDThemeInMenu(UIView *view) {
@@ -1598,9 +1642,17 @@ static NSMutableDictionary *CDThemeRecord(UIView *view) {
 // through an intercepted setter), then return the themed replacement.
 static UIColor *CDThemeSwap(UIView *view, NSString *slot, UIColor *original,
                             NSInteger role, BOOL refresh) {
-  UIColor *mapped = CDThemeMapColor(original, role);
+  // On a re-walk (theme switch, appear), map the recorded Discord
+  // original, not the already-themed color now on the view. If the
+  // result equals what is already showing, skip: already themed.
+  NSMutableDictionary *record = CDThemeOriginals
+      ? [CDThemeOriginals objectForKey:view] : nil;
+  UIColor *source = original;
+  if (!refresh && record[slot] && record[slot] != (id)NSNull.null)
+    source = record[slot];
+  UIColor *mapped = CDThemeMapColor(source, role);
   if (!mapped || [mapped isEqual:original]) return nil;
-  NSMutableDictionary *record = CDThemeRecord(view);
+  if (!record) record = CDThemeRecord(view);
   if (refresh || !record[slot])
     record[slot] = original ?: (id)NSNull.null;
   return mapped;
@@ -1610,9 +1662,15 @@ static NSAttributedString *CDThemeMapAttributed(UIView *view,
                                                 NSAttributedString *text,
                                                 BOOL refresh) {
   if (!text.length) return nil;
+  NSMutableDictionary *existing = CDThemeOriginals
+      ? [CDThemeOriginals objectForKey:view] : nil;
+  NSAttributedString *source = text;
+  if (!refresh && existing[@"attributed"] &&
+      existing[@"attributed"] != (id)NSNull.null)
+    source = existing[@"attributed"];
   __block BOOL changed = NO;
-  NSMutableAttributedString *next = [text mutableCopy];
-  [text enumerateAttribute:NSForegroundColorAttributeName
+  NSMutableAttributedString *next = [source mutableCopy];
+  [source enumerateAttribute:NSForegroundColorAttributeName
                    inRange:NSMakeRange(0, text.length)
                    options:0
                 usingBlock:^(id value, NSRange range, BOOL *stop) {
@@ -1624,10 +1682,10 @@ static NSAttributedString *CDThemeMapAttributed(UIView *view,
       changed = YES;
     }
   }];
-  if (!changed) return nil;
+  if (!changed || [next isEqualToAttributedString:text]) return nil;
   NSMutableDictionary *record = CDThemeRecord(view);
   if (refresh || !record[@"attributed"])
-    record[@"attributed"] = text;
+    record[@"attributed"] = source;
   return next;
 }
 
@@ -1779,7 +1837,14 @@ static NSInteger CDThemeRecolorLayer(CALayer *layer, NSInteger depth,
   for (NSInteger i = 0; i < slotCount; i++) {
     if (!slots[i].color) continue;
     UIColor *original = [UIColor colorWithCGColor:slots[i].color];
-    UIColor *mapped = CDThemeMapColor(original, slots[i].role);
+    NSMutableDictionary *existing = CDThemeLayerOriginals
+        ? [CDThemeLayerOriginals objectForKey:layer] : nil;
+    UIColor *source = original;
+    if (existing[slots[i].slot] &&
+        existing[slots[i].slot] != (id)NSNull.null &&
+        [existing[slots[i].slot] isKindOfClass:UIColor.class])
+      source = existing[slots[i].slot];
+    UIColor *mapped = CDThemeMapColor(source, slots[i].role);
     if (!mapped || [mapped isEqual:original]) continue;
     NSMutableDictionary *record = CDThemeLayerRecord(layer);
     if (!record[slots[i].slot]) record[slots[i].slot] = original;
@@ -1797,41 +1862,106 @@ static NSInteger CDThemeRecolorLayer(CALayer *layer, NSInteger depth,
   }
   if ([layer isKindOfClass:CAGradientLayer.class]) {
     CAGradientLayer *gradient = (CAGradientLayer *)layer;
+    NSMutableDictionary *existing = CDThemeLayerOriginals
+        ? [CDThemeLayerOriginals objectForKey:layer] : nil;
+    NSArray *sourceStops = existing[@"gradient"] ?: gradient.colors;
     NSMutableArray *colors = [NSMutableArray array];
     BOOL gradientChanged = NO;
-    for (id stop in gradient.colors ?: @[]) {
+    for (id stop in sourceStops ?: @[]) {
       UIColor *stopColor = [UIColor colorWithCGColor:(CGColorRef)stop];
       UIColor *stopMapped = CDThemeMapColor(stopColor, 0);
       [colors addObject:(id)(stopMapped ?: stopColor).CGColor];
       if (stopMapped) gradientChanged = YES;
     }
-    if (gradientChanged) {
+    if (gradientChanged && ![colors isEqualToArray:gradient.colors]) {
       NSMutableDictionary *record = CDThemeLayerRecord(layer);
-      if (!record[@"gradient"]) record[@"gradient"] = gradient.colors;
+      if (!record[@"gradient"]) record[@"gradient"] = sourceStops;
       gradient.colors = colors;
       changed++;
     }
   }
-  for (CALayer *sub in [layer.sublayers copy])
+  for (CALayer *sub in [layer.sublayers copy]) {
+    // Layers owned by a subview are handled when the view walk reaches
+    // that subview; recursing into them here recolored every layer once
+    // per ancestor view.
+    if ([sub.delegate isKindOfClass:UIView.class]) continue;
     changed += CDThemeRecolorLayer(sub, depth + 1, budget);
+  }
   if (changed) [layer setNeedsDisplay];
   return changed;
 }
 
-static void CDThemeWalk(UIView *view, NSInteger depth, NSInteger *budget,
-                        NSInteger *changed) {
-  if (!view || depth > 32 || *budget <= 0) return;
-  (*budget)--;
-  if (CDThemeInMenu(view)) return;
-  NSInteger viewChanged = CDThemeRecolorView(view);
-  NSInteger layerBudget = 6000;
-  NSInteger layerChanged =
-      CDThemeRecolorLayer(view.layer, 0, &layerBudget);
-  CDThemeLayerCount += layerChanged;
-  if (viewChanged || layerChanged) [view setNeedsDisplay];
-  *changed += viewChanged + layerChanged;
-  for (UIView *sub in [view.subviews copy])
-    CDThemeWalk(sub, depth + 1, budget, changed);
+// Incremental walk: visible window first, a few hundred views per
+// runloop turn, so applying a theme (or launching with one) never
+// freezes or repaints in one long blocking pass. A new apply bumps
+// the generation and cancels the rest of the old walk. Setter
+// interception covers surfaces Discord colors after this; the walk
+// only catches what is already on screen.
+static void CDThemeWalkAsync(void) {
+  NSUInteger generation = ++CDThemeGeneration;
+  NSMutableArray<UIView *> *stack = [NSMutableArray array];
+  NSMutableArray<NSNumber *> *depths = [NSMutableArray array];
+  NSInteger windowCount = 0;
+  // Normal windows only (menu window is palette-driven), key window
+  // last on the stack so it is walked first.
+  NSMutableArray<UIWindow *> *windows = [NSMutableArray array];
+  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+    if (![scene isKindOfClass:UIWindowScene.class]) continue;
+    for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+      if (window.hidden || window.windowLevel != UIWindowLevelNormal)
+        continue;
+      [windows addObject:window];
+      windowCount++;
+      window.tintColor = CDThemePalette[@"accent"];
+    }
+  }
+  for (UIWindow *window in windows) {
+    [stack addObject:window];
+    [depths addObject:@0];
+  }
+  CDThemeWindowCount = windowCount;
+  CDThemeLayerCount = 0;
+  __block NSInteger budget = 12000;
+  __block NSInteger layerBudget = 12000;
+  __block NSInteger changed = 0;
+  __block void (^step)(void);
+  step = ^{
+    if (generation != CDThemeGeneration || !CDThemeActive) return;
+    @try {
+      CDThemeApplying = YES;
+      NSInteger slice = 500;
+      while (stack.count && slice-- > 0 && budget > 0) {
+        UIView *view = stack.lastObject;
+        NSInteger depth = depths.lastObject.integerValue;
+        [stack removeLastObject];
+        [depths removeLastObject];
+        budget--;
+        if (depth > 32 || CDThemeInMenu(view)) continue;
+        NSInteger viewChanged = CDThemeRecolorView(view);
+        NSInteger layerChanged =
+            CDThemeRecolorLayer(view.layer, 0, &layerBudget);
+        CDThemeLayerCount += layerChanged;
+        if (viewChanged || layerChanged) [view setNeedsDisplay];
+        changed += viewChanged + layerChanged;
+        for (UIView *sub in view.subviews) {
+          [stack addObject:sub];
+          [depths addObject:@(depth + 1)];
+        }
+      }
+      CDThemeApplying = NO;
+    } @catch (NSException *e) {
+      CDThemeApplying = NO;
+      CDLog([NSString stringWithFormat:@"theme apply failed: %@",
+                                        e.reason]);
+      return;
+    }
+    CDThemeRecoloredCount = changed;
+    if (stack.count && budget > 0)
+      dispatch_async(dispatch_get_main_queue(), step);
+  };
+  // First slice now, so the change is visible the same frame the
+  // user taps Apply; the rest fills in over the next turns.
+  step();
 }
 
 static void CDThemeRestoreAll(void) {
@@ -1924,35 +2054,32 @@ static void CDThemeRestoreAll(void) {
 
 static void CDThemeApplyAll(void) {
   CDThemeRefreshState();
+  CDRepaintSettingsSection();
+  CDThemeAppliedName = [CDSettings.shared.themeName copy];
+  CDThemeAppliedActive = CDThemeActive;
   if (!CDThemeActive) {
+    CDThemeGeneration++;
     CDThemeRestoreAll();
     return;
   }
-  @try {
-    CDThemeApplying = YES;
-    NSInteger changed = 0;
-    CDThemeLayerCount = 0;
-    CDThemeWindowCount = 0;
-    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-      if (![scene isKindOfClass:UIWindowScene.class]) continue;
-      for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-        if (window.hidden) continue;
-        CDThemeWindowCount++;
-        NSInteger budget = 12000;
-        CDThemeWalk(window, 0, &budget, &changed);
-        window.tintColor = CDThemePalette[@"accent"];
-      }
-    }
-    CDThemeRecoloredCount = changed;
-    CDThemeApplying = NO;
-  } @catch (NSException *e) {
-    CDThemeApplying = NO;
-    CDLog([NSString stringWithFormat:@"theme apply failed: %@", e.reason]);
-  }
+  CDThemeWalkAsync();
+}
+
+// Live theme apply, callable while the menu is open (Design Apply):
+// instant, no exit/relaunch. Only the theme walk runs; scans still
+// wait for menu close.
+void CDFeaturesApplyThemeNow(void) {
+  CDThemeApplyAll();
 }
 
 static void CDScheduleThemeWalk(void) {
+  if (CDMenuOpen) return;
   if (!CDThemeActive || CDThemeWalkScheduled || CDThemeApplying) return;
+  // Already applied this theme and nothing new appeared since the
+  // walk: setter interception covers new surfaces, so skip the
+  // repeat full walk on every viewDidAppear.
+  if ([CDThemeAppliedName isEqualToString:CDSettings.shared.themeName])
+    return;
   CDThemeWalkScheduled = YES;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
                  dispatch_get_main_queue(), ^{
@@ -2242,7 +2369,6 @@ static BOOL CDSettingsInsertedState;
 static BOOL CDPillShownState;
 static NSTimeInterval CDLastSettingsScan;
 static BOOL CDSettingsScanScheduled;
-static __weak UIView *CDSettingsSectionView;
 static __weak UIButton *CDSettingsPillView;
 
 static void CDSettingsEntryScan(void);
@@ -2581,6 +2707,8 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
     // the recorded shift for every row below, not just overlapping ones.
     CDEnforceSettingsShift(parent, existing);
     [parent bringSubviewToFront:existing];
+    CDSettingsSectionView = existing;
+    CDRepaintSettingsSection();
     return YES;
   }
   if (existing) [existing removeFromSuperview]; // stale overlay/other parent
@@ -2631,6 +2759,7 @@ static BOOL CDInsertSettingsSection(UIView *anchor, UIWindow *window) {
   CDEnforceSettingsShift(parent, section);
   [parent bringSubviewToFront:section];
   CDSettingsSectionView = section;
+  CDRepaintSettingsSection();
   return YES;
 }
 
@@ -3076,6 +3205,45 @@ static void CDUpdateCounter(UITextView *textView) {
   [window bringSubviewToFront:CDCounterLabel];
 }
 
+// Theme setter interception, installed early (constructor) when a
+// theme is active so Discord surfaces are colored themed as they are
+// built — no unthemed flash, no long walk after launch. Idempotent:
+// CDSwizzle no-ops on repeat. Safe mode skips it entirely.
+static BOOL CDInstallThemeHooks(void) {
+  return CDSwizzle(UIView.class, @selector(setBackgroundColor:),
+                   @selector(cd_setBackgroundColor:)) &&
+      CDSwizzle(UIView.class, @selector(setTintColor:),
+                @selector(cd_setTintColor:)) &&
+      CDSwizzle(UILabel.class, @selector(setTextColor:),
+                @selector(cd_setTextColor:)) &&
+      CDSwizzle(UILabel.class, @selector(setAttributedText:),
+                @selector(cd_setAttributedText:)) &&
+      CDSwizzle(UIButton.class, @selector(setTitleColor:forState:),
+                @selector(cd_setTitleColor:forState:)) &&
+      CDSwizzle(CALayer.class, @selector(setBackgroundColor:),
+                @selector(cd_setBackgroundColor:)) &&
+      CDSwizzle(CALayer.class, @selector(setBorderColor:),
+                @selector(cd_setBorderColor:)) &&
+      CDSwizzle(CATextLayer.class, @selector(setForegroundColor:),
+                @selector(cd_setForegroundColor:)) &&
+      CDSwizzle(CAShapeLayer.class, @selector(setFillColor:),
+                @selector(cd_setFillColor:)) &&
+      CDSwizzle(CAShapeLayer.class, @selector(setStrokeColor:),
+                @selector(cd_setStrokeColor:));
+}
+
+void CDFeaturesInstallThemeEarly(void) {
+  if (CDSafeMode) return;
+  CDThemeRefreshState();
+  if (!CDThemeActive) return;
+  @try {
+    CDInstallThemeHooks();
+  } @catch (NSException *e) {
+    CDLog([NSString stringWithFormat:@"theme early install failed: %@",
+                                      e.reason]);
+  }
+}
+
 // -------------------------------------------------------------------- install
 
 void CDFeaturesInstall(void) {
@@ -3108,27 +3276,7 @@ void CDFeaturesInstall(void) {
                           @selector(presentViewController:animated:completion:),
                           @selector(cd_presentViewController:animated:completion:));
     CDHookState[@"phoenixGate"] = @(gate);
-    BOOL themeHooks =
-        CDSwizzle(UIView.class, @selector(setBackgroundColor:),
-                  @selector(cd_setBackgroundColor:)) &&
-        CDSwizzle(UIView.class, @selector(setTintColor:),
-                  @selector(cd_setTintColor:)) &&
-        CDSwizzle(UILabel.class, @selector(setTextColor:),
-                  @selector(cd_setTextColor:)) &&
-        CDSwizzle(UILabel.class, @selector(setAttributedText:),
-                  @selector(cd_setAttributedText:)) &&
-        CDSwizzle(UIButton.class, @selector(setTitleColor:forState:),
-                  @selector(cd_setTitleColor:forState:)) &&
-        CDSwizzle(CALayer.class, @selector(setBackgroundColor:),
-                  @selector(cd_setBackgroundColor:)) &&
-        CDSwizzle(CALayer.class, @selector(setBorderColor:),
-                  @selector(cd_setBorderColor:)) &&
-        CDSwizzle(CATextLayer.class, @selector(setForegroundColor:),
-                  @selector(cd_setForegroundColor:)) &&
-        CDSwizzle(CAShapeLayer.class, @selector(setFillColor:),
-                  @selector(cd_setFillColor:)) &&
-        CDSwizzle(CAShapeLayer.class, @selector(setStrokeColor:),
-                  @selector(cd_setStrokeColor:));
+    BOOL themeHooks = CDInstallThemeHooks();
     CDHookState[@"theme"] = @(themeHooks);
     CDModsInstall();
     CDLog([NSString stringWithFormat:@"hooks network=%d shake=%d safe=%d",
@@ -3167,8 +3315,19 @@ void CDFeaturesInstall(void) {
 // the menu is open, so Cordz never scans/restyles itself).
 void CDFeaturesApply(void) {
   if (CDInstalled) CDStage = 2;
+  // While the menu is open, defer scans: CDFeaturesMenuClosed calls
+  // this again. A theme change still applies live right away
+  // (incremental walk), so Apply never needs an exit/relaunch.
+  if (CDMenuOpen) {
+    // Theme picked, or ClientTheme toggled on/off in the menu: apply
+    // live. Anything else waits for menu close.
+    CDThemeRefreshState();
+    if (![CDThemeAppliedName isEqualToString:CDSettings.shared.themeName] ||
+        CDThemeAppliedActive != CDThemeActive)
+      CDThemeApplyAll();
+    return;
+  }
   CDThemeApplyAll();
-  if (CDMenuOpen) return;
   CDScanApply();
   CDLastSettingsScan = 0;
   CDSettingsEntryScan();

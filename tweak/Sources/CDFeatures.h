@@ -18,6 +18,12 @@ void CDFeaturesArmSafeMode(void);
 // first sessions/requests are covered. Skipped entirely in safe mode;
 // guarded so CDFeaturesInstall calling it again is a no-op.
 void CDFeaturesInstallNetworkEarly(void);
+// Install theme color interception from the constructor when a theme
+// is active, so surfaces are themed as Discord builds them.
+void CDFeaturesInstallThemeEarly(void);
+// Apply the selected theme live right now (Design Apply), even while
+// the menu is open. Incremental; no exit/relaunch needed.
+void CDFeaturesApplyThemeNow(void);
 // Install the remaining hooks once, after the app is active (staged).
 void CDFeaturesInstall(void);
 // Re-apply scan-based features. Cheap when nothing scan-based is enabled.

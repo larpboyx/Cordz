@@ -3,7 +3,7 @@
 id = "member-count"
 name = "MemberCount"
 description = "Partial: online, total and in-voice counts for servers."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "partial"
 icon = "person.3"

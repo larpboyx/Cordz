@@ -3,7 +3,7 @@
 id = "preview-message"
 name = "PreviewMessage"
 description = "Partial: preview your message before sending it."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "partial"
 icon = "eye"

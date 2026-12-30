@@ -4,7 +4,7 @@ Coming: avatars and role colours in the typing indicator.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `ellipsis.bubble`
 - Permissions used: `ui.patch`
 

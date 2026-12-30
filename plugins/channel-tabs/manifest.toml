@@ -3,7 +3,7 @@
 id = "channel-tabs"
 name = "ChannelTabs"
 description = "Coming: browser-style channel tabs. Desktop navigation feature with no phone equivalent yet. BetterDiscord idea by samfundev."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "coming"
 icon = "rectangle.split.3x1"

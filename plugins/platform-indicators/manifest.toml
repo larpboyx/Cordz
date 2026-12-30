@@ -3,7 +3,7 @@
 id = "platform-indicators"
 name = "PlatformIndicators"
 description = "Coming: desktop, mobile and web indicators on users."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "iphone.and.arrow.forward"

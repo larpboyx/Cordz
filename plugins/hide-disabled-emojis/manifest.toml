@@ -3,7 +3,7 @@
 id = "hide-disabled-emojis"
 name = "HideDisabledEmojis"
 description = "Coming: hides disabled emoji in the picker. BetterDiscord idea by Zerebos."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "coming"
 icon = "face.smiling.inverse"

@@ -3,7 +3,7 @@
 id = "who-reacted"
 name = "WhoReacted"
 description = "Coming: renders the avatars of users who reacted to a message."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "heart.circle"

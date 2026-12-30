@@ -16,14 +16,71 @@
 // applies a theme; nothing is downloaded and no store backend exists.
 // SF Symbols only, no emoji. Every row is wired or Coming-labeled.
 
-static UIColor *CDGrey(NSString *hex) { return [CDSettings colorFromHex:hex]; }
-static UIColor *CDScreenColor(void) { return CDGrey(@"#1a1a1e"); }
-static UIColor *CDCardColor(void) { return CDGrey(@"#2c2c32"); }
-static UIColor *CDPillColor(void) { return CDGrey(@"#1e1e24"); }
-static UIColor *CDMutedColor(void) { return CDGrey(@"#b5bac1"); }
-static UIColor *CDBlurpleColor(void) { return CDGrey(@"#5865f2"); }
-static UIColor *CDBorderColor(void) { return CDGrey(@"#3a3a42"); }
-static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
+// Beta 9 perf: rows used to re-parse hex colors (NSScanner) and re-render
+// SF Symbols for every row on every rebuild. Cache both process-wide.
+static UIColor *CDGrey(NSString *hex) {
+  static NSMutableDictionary<NSString *, UIColor *> *cache;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+  UIColor *color = cache[hex];
+  if (!color) {
+    color = [CDSettings colorFromHex:hex];
+    cache[hex] = color;
+  }
+  return color;
+}
+static UIImage *CDSymbol(NSString *name, CGFloat pointSize,
+                         UIImageSymbolWeight weight) {
+  static NSMutableDictionary<NSString *, UIImage *> *cache;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+  NSString *key = [NSString stringWithFormat:@"%@|%.0f|%ld", name,
+                   pointSize, (long)weight];
+  UIImage *image = cache[key];
+  if (!image) {
+    UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
+        configurationWithPointSize:pointSize weight:weight];
+    image = [UIImage systemImageNamed:name withConfiguration:config];
+    if (image) cache[key] = image;
+  }
+  return image;
+}
+// Cordz pages follow the selected theme (palette is cached in
+// CDSettings), so the menu matches themed Discord instead of staying
+// dark grey. Discord theme / safe mode = normal Discord Settings
+// colors. Pages rebuild on appear, so a theme change recolors them.
+static NSDictionary<NSString *, UIColor *> *CDMenuPalette(void) {
+  if (CDFeaturesSafeMode() || !CDSettings.shared.themeActive) return nil;
+  return CDSettings.shared.themePalette;
+}
+static UIColor *CDScreenColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"bg"] : CDGrey(@"#1a1a1e");
+}
+static UIColor *CDCardColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"card"] : CDGrey(@"#2c2c32");
+}
+static UIColor *CDPillColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"card"] : CDGrey(@"#1e1e24");
+}
+static UIColor *CDMutedColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"muted"] : CDGrey(@"#b5bac1");
+}
+static UIColor *CDBlurpleColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"accent"] : CDGrey(@"#5865f2");
+}
+static UIColor *CDBorderColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"elevated"] : CDGrey(@"#3a3a42");
+}
+static UIColor *CDPressedColor(void) {
+  NSDictionary *pal = CDMenuPalette();
+  return pal ? pal[@"elevated"] : CDGrey(@"#3f4147");
+}
 
 // Gradient-backed view: CALayer has no autoresizingMask on iOS, so the
 // gradient lives in a view pinned by constraints and resizes with it.
@@ -41,6 +98,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 @implementation CDTextEditorViewController {
   UITextView *_textView;
 }
+- (NSString *)pageName { return self.page; }
+
 - (void)viewDidLoad {
   [super viewDidLoad];
   self.view.accessibilityIdentifier = @"cordz.menu";
@@ -132,6 +191,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 @property (nonatomic) BOOL builtinExpanded;
 @property (nonatomic, copy) NSString *pickerMode; // plugin | settings
 @property (nonatomic, copy) NSString *checkedLine;
+@property (nonatomic) BOOL appearedOnce;
+@property (nonatomic) NSUInteger buildGeneration;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, CDMenuViewController *> *pageCache;
 @end
 
 @implementation CDMenuViewController
@@ -179,7 +241,11 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 - (void)viewWillAppear:(BOOL)animated {
   [super viewWillAppear:animated];
   self.navigationController.navigationBarHidden = YES;
-  [self rebuild];
+  // Beta 9: viewDidLoad already built the page; rebuilding again here
+  // built every page twice per open. Only rebuild when coming back
+  // from a pushed page, where state may have changed underneath.
+  if (self.appearedOnce) [self rebuild];
+  self.appearedOnce = YES;
 }
 
 // ------------------------------------------------------------- view helpers
@@ -213,11 +279,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 - (UIView *)plainIcon:(NSString *)symbol cordzSection:(BOOL)cordzSection {
   // Normal Discord rows: plain white icon, no tile behind it.
   (void)cordzSection;
-  UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:24 weight:UIImageSymbolWeightRegular];
   UIImageView *icon = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:symbol
-                            withConfiguration:config]];
+      initWithImage:CDSymbol(symbol, 24, UIImageSymbolWeightRegular)];
   icon.tintColor = UIColor.whiteColor;
   icon.contentMode = UIViewContentModeScaleAspectFit;
   [icon.widthAnchor constraintEqualToConstant:28].active = YES;
@@ -227,7 +290,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 - (UIView *)chevron {
   UIImageView *chev = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:@"chevron.right"]];
+      initWithImage:CDSymbol(@"chevron.right", 15,
+                             UIImageSymbolWeightSemibold)];
   chev.tintColor = CDGrey(@"#949ba4");
   chev.contentMode = UIViewContentModeScaleAspectFit;
   [chev.widthAnchor constraintEqualToConstant:12].active = YES;
@@ -239,7 +303,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   UILabel *pill = [self label:@"Coming" size:10.5 weight:UIFontWeightBold
                         color:CDGrey(@"#dbdee1")];
   pill.textAlignment = NSTextAlignmentCenter;
-  pill.backgroundColor = CDGrey(@"#3f4147");
+  pill.backgroundColor = CDPressedColor();
   pill.layer.cornerRadius = 10;
   pill.clipsToBounds = YES;
   [pill.widthAnchor constraintEqualToConstant:58].active = YES;
@@ -411,6 +475,86 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   return card;
 }
 
+// Card whose rows can be appended over several runloop turns, so a long
+// list (109 mods, marketplace grid) never blocks the open animation.
+- (UIStackView *)cardStack {
+  UIView *card = [UIView new];
+  card.backgroundColor = CDCardColor();
+  card.layer.cornerRadius = 20;
+  card.clipsToBounds = YES;
+  UIStackView *inner = [UIStackView new];
+  inner.axis = UILayoutConstraintAxisVertical;
+  inner.spacing = 0;
+  inner.translatesAutoresizingMaskIntoConstraints = NO;
+  [card addSubview:inner];
+  [NSLayoutConstraint activateConstraints:@[
+    [inner.topAnchor constraintEqualToAnchor:card.topAnchor],
+    [inner.bottomAnchor constraintEqualToAnchor:card.bottomAnchor],
+    [inner.leadingAnchor constraintEqualToAnchor:card.leadingAnchor],
+    [inner.trailingAnchor constraintEqualToAnchor:card.trailingAnchor],
+  ]];
+  [self.stack addArrangedSubview:card];
+  return inner;
+}
+
+- (void)appendRow:(UIView *)row toCardStack:(UIStackView *)inner {
+  if (inner.arrangedSubviews.count > 0) {
+    UIView *hairWrap = [UIView new];
+    [hairWrap.heightAnchor constraintEqualToConstant:1].active = YES;
+    UIView *hair = [UIView new];
+    hair.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
+    hair.translatesAutoresizingMaskIntoConstraints = NO;
+    [hairWrap addSubview:hair];
+    [NSLayoutConstraint activateConstraints:@[
+      [hair.leadingAnchor constraintEqualToAnchor:hairWrap.leadingAnchor constant:56],
+      [hair.trailingAnchor constraintEqualToAnchor:hairWrap.trailingAnchor constant:-16],
+      [hair.topAnchor constraintEqualToAnchor:hairWrap.topAnchor],
+      [hair.bottomAnchor constraintEqualToAnchor:hairWrap.bottomAnchor],
+    ]];
+    [inner addArrangedSubview:hairWrap];
+  }
+  [inner addArrangedSubview:row];
+}
+
+// Run view-builder blocks in small batches, one batch per runloop turn.
+// A rebuild bumps buildGeneration, which cancels stale batches.
+- (void)scheduleBuilders:(NSArray<UIView *(^)(void)> *)builders
+                   chunk:(NSUInteger)chunk
+                   apply:(void (^)(UIView *view))apply {
+  [self scheduleBuilders:builders chunk:chunk apply:apply done:nil];
+}
+
+- (void)scheduleBuilders:(NSArray<UIView *(^)(void)> *)builders
+                   chunk:(NSUInteger)chunk
+                   apply:(void (^)(UIView *view))apply
+                    done:(void (^)(void))done {
+  if (!builders.count) {
+    if (done) done();
+    return;
+  }
+  NSUInteger generation = self.buildGeneration;
+  __block NSUInteger index = 0;
+  __weak typeof(self) weakSelf = self;
+  __block void (^step)(void);
+  step = ^{
+    typeof(self) strongSelf = weakSelf;
+    if (!strongSelf || strongSelf.buildGeneration != generation) return;
+    CDThemeSuppressBegin();
+    NSUInteger end = MIN(index + chunk, builders.count);
+    for (; index < end; index++) {
+      UIView *view = builders[index]();
+      if (view) apply(view);
+    }
+    CDThemeSuppressEnd();
+    if (index < builders.count)
+      dispatch_async(dispatch_get_main_queue(), step);
+    else if (done)
+      done();
+  };
+  // First batch synchronously so the page never opens empty.
+  step();
+}
+
 - (UIButton *)roundButton:(NSString *)symbol action:(SEL)action
                identifier:(NSString *)identifier {
   UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -419,9 +563,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   button.accessibilityIdentifier = identifier;
   [button.widthAnchor constraintEqualToConstant:40].active = YES;
   [button.heightAnchor constraintEqualToConstant:40].active = YES;
-  UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:18 weight:UIFontWeightSemibold];
-  [button setImage:[UIImage systemImageNamed:symbol withConfiguration:config]
+  [button setImage:CDSymbol(symbol, 18, UIImageSymbolWeightSemibold)
           forState:UIControlStateNormal];
   button.tintColor = UIColor.whiteColor;
   if (action)
@@ -438,10 +580,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   // Discord top bar: plain X / back chevron, no button background.
   UIButton *nav = [UIButton buttonWithType:UIButtonTypeCustom];
   BOOL home = [self.page isEqualToString:@"home"];
-  UIImageSymbolConfiguration *navConfig = [UIImageSymbolConfiguration
-      configurationWithPointSize:17 weight:UIFontWeightSemibold];
-  [nav setImage:[UIImage systemImageNamed:home ? @"xmark" : @"chevron.left"
-                        withConfiguration:navConfig]
+  [nav setImage:CDSymbol(home ? @"xmark" : @"chevron.left", 17,
+                         UIImageSymbolWeightSemibold)
        forState:UIControlStateNormal];
   nav.tintColor = CDGrey(@"#dbdee1");
   [nav.widthAnchor constraintEqualToConstant:32].active = YES;
@@ -457,7 +597,14 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 
 - (void)goBack {
-  [self.navigationController popViewControllerAnimated:YES];
+  if (self.navigationController.viewControllers.count > 1) {
+    [self.navigationController popViewControllerAnimated:YES];
+    return;
+  }
+  // Root of the in-Settings page: slide back to the full Discord
+  // Settings list underneath (never a stripped cordz-only page).
+  [[NSNotificationCenter defaultCenter]
+      postNotificationName:@"cordz.closeMenuOverlay" object:nil];
 }
 
 - (UIView *)searchRow:(NSString *)placeholder
@@ -473,7 +620,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   pill.layer.borderColor = CDBorderColor().CGColor;
   [pill.heightAnchor constraintEqualToConstant:44].active = YES;
   UIImageView *mag = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:@"magnifyingglass"]];
+      initWithImage:CDSymbol(@"magnifyingglass", 17,
+                             UIImageSymbolWeightRegular)];
   mag.tintColor = CDGrey(@"#949ba4");
   mag.translatesAutoresizingMaskIntoConstraints = NO;
   [pill addSubview:mag];
@@ -506,6 +654,14 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 
 - (void)searchChanged:(UITextField *)field {
   self.query = field.text ?: @"";
+  // Debounce: rebuilding a 109-row list per keystroke froze typing.
+  [NSObject cancelPreviousPerformRequestsWithTarget:self
+      selector:@selector(applySearch) object:nil];
+  [self performSelector:@selector(applySearch) withObject:nil
+             afterDelay:0.25];
+}
+
+- (void)applySearch {
   [self rebuild];
   UITextField *next = [self findSearchField:self.stack];
   if (next) {
@@ -527,9 +683,10 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 
 - (BOOL)matches:(NSString *)text {
-  NSString *query = self.query.lowercaseString;
-  if (!query.length) return YES;
-  return [text.lowercaseString containsString:query];
+  if (!self.query.length) return YES;
+  if (!text.length) return NO;
+  return [text rangeOfString:self.query
+                     options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
 - (void)note:(NSString *)text {
@@ -550,8 +707,19 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 }
 
 - (void)openPage:(UIButton *)sender {
-  CDMenuViewController *next = [[CDMenuViewController alloc]
-      initWithPage:sender.accessibilityIdentifier];
+  // Reuse built pages: a fresh VC per tap rebuilt the whole page.
+  NSString *page = sender.accessibilityIdentifier;
+  if (!self.pageCache) self.pageCache = [NSMutableDictionary dictionary];
+  CDMenuViewController *next = self.pageCache[page];
+  if (!next) {
+    next = [[CDMenuViewController alloc] initWithPage:page];
+    self.pageCache[page] = next;
+  }
+  if (next.navigationController == self.navigationController &&
+      [self.navigationController.viewControllers containsObject:next]) {
+    [self.navigationController popToViewController:next animated:YES];
+    return;
+  }
   [self.navigationController pushViewController:next animated:YES];
 }
 
@@ -570,7 +738,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
 // -------------------------------------------------------------------- pages
 
 - (void)rebuild {
+  self.buildGeneration++;
   CDThemeSuppressBegin();
+  self.view.backgroundColor = CDScreenColor();
   for (UIView *view in [self.stack.arrangedSubviews copy]) {
     [self.stack removeArrangedSubview:view];
     [view removeFromSuperview];
@@ -620,6 +790,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   } else if ([identifier hasPrefix:@"mod:"]) {
     NSString *modID = [identifier substringFromIndex:4];
     [CDSettings.shared setModEnabled:sender.selected forID:modID];
+    [self syncTogglesWithIdentifier:identifier selected:sender.selected];
     CDModsOnToggle(modID, sender.selected);
     CDFeaturesApply();
   } else if ([identifier hasPrefix:@"astral:"]) {
@@ -639,6 +810,25 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       [[CDAstral shared] setPlugin:plugin enabled:NO];
       [self rebuild];
     }
+  }
+}
+
+- (void)syncTogglesWithIdentifier:(NSString *)identifier
+                         selected:(BOOL)selected {
+  NSMutableArray<UIView *> *stack =
+      [NSMutableArray arrayWithObject:self.stack];
+  while (stack.count) {
+    UIView *view = stack.lastObject;
+    [stack removeLastObject];
+    if ([view isKindOfClass:UIButton.class] &&
+        [view.accessibilityIdentifier isEqualToString:identifier]) {
+      UIButton *toggle = (UIButton *)view;
+      if (toggle.selected != selected) {
+        toggle.selected = selected;
+        [self paintToggle:toggle];
+      }
+    }
+    [stack addObjectsFromArray:view.subviews];
   }
 }
 
@@ -662,10 +852,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [inner.leadingAnchor constraintGreaterThanOrEqualToAnchor:button.leadingAnchor constant:6],
     [inner.trailingAnchor constraintLessThanOrEqualToAnchor:button.trailingAnchor constant:-6],
   ]];
-  UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:22 weight:UIFontWeightRegular];
   UIImageView *image = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:icon withConfiguration:config]];
+      initWithImage:CDSymbol(icon, 22, UIImageSymbolWeightRegular)];
   image.tintColor = UIColor.whiteColor;
   [inner addArrangedSubview:image];
   [inner addArrangedSubview:[self label:title size:14
@@ -689,11 +877,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   UIView *mark = [UIView new];
   [mark.widthAnchor constraintEqualToConstant:48].active = YES;
   [mark.heightAnchor constraintEqualToConstant:48].active = YES;
-  UIImageSymbolConfiguration *markConfig = [UIImageSymbolConfiguration
-      configurationWithPointSize:40 weight:UIFontWeightRegular];
   UIImageView *plug = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:@"powerplug.fill"
-                            withConfiguration:markConfig]];
+      initWithImage:CDSymbol(@"powerplug.fill", 40,
+                             UIImageSymbolWeightRegular)];
   plug.tintColor = UIColor.whiteColor;
   plug.translatesAutoresizingMaskIntoConstraints = NO;
   [mark addSubview:plug];
@@ -1022,7 +1208,7 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   accessory.alignment = UIStackViewAlignmentCenter;
   if ([mod[@"gear"] length]) {
     UIButton *gear = [UIButton buttonWithType:UIButtonTypeCustom];
-    [gear setImage:[UIImage systemImageNamed:@"gearshape"]
+    [gear setImage:CDSymbol(@"gearshape", 20, UIImageSymbolWeightRegular)
           forState:UIControlStateNormal];
     gear.tintColor = CDGrey(@"#dbdee1");
     gear.accessibilityIdentifier = mod[@"id"];
@@ -1044,6 +1230,40 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
                 coming:!usable cordzSection:NO];
 }
 
+- (UIView *)importedPluginRow:(CDAstralPlugin *)plugin {
+  UIStackView *accessory = [UIStackView new];
+  accessory.axis = UILayoutConstraintAxisHorizontal;
+  accessory.spacing = 10;
+  accessory.alignment = UIStackViewAlignmentCenter;
+  UIButton *remove = [UIButton buttonWithType:UIButtonTypeCustom];
+  [remove setImage:CDSymbol(@"trash", 20, UIImageSymbolWeightRegular)
+          forState:UIControlStateNormal];
+  remove.tintColor = CDGrey(@"#fa777c");
+  remove.accessibilityIdentifier = plugin.pluginID;
+  [remove.widthAnchor constraintEqualToConstant:32].active = YES;
+  [remove.heightAnchor constraintEqualToConstant:32].active = YES;
+  [remove addTarget:self action:@selector(deleteAstral:)
+      forControlEvents:UIControlEventTouchUpInside];
+  [accessory addArrangedSubview:remove];
+  [accessory addArrangedSubview:
+      [self toggleOn:plugin.enabled enabled:YES
+          identifier:[@"astral:" stringByAppendingString:plugin.pluginID]]];
+  NSString *authors = plugin.authors.count
+      ? [plugin.authors componentsJoinedByString:@", "]
+      : @"unknown author";
+  NSString *sub = [NSString stringWithFormat:
+      @"%@
+by %@ · v%@ · Permissions: %@",
+      plugin.pluginDescription ?: @"", authors, plugin.version,
+      plugin.permissions.count
+          ? [plugin.permissions componentsJoinedByString:@", "]
+          : @"none declared"];
+  return [self rowIcon:@"shippingbox" title:plugin.name
+                  sub:sub value:nil accessory:accessory
+               action:nil identifier:nil coming:NO
+        cordzSection:NO];
+}
+
 - (void)buildPlugins {
   [self topBar:@"Plugins"];
   UIButton *importButton = [self roundButton:@"arrow.down.circle"
@@ -1056,49 +1276,51 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       [self searchRow:@"Search plugins"
          roundButtons:@[ importButton, linkButton ]]];
 
-  NSArray<CDAstralPlugin *> *imported = [CDAstral shared].plugins;
-  if (imported.count) {
-    [self.stack addArrangedSubview:[self sectionLabel:@"Imported plugins"]];
-    NSMutableArray *views = [NSMutableArray array];
-    for (CDAstralPlugin *plugin in imported) {
-      if (![self matches:plugin.name]) continue;
-      UIStackView *accessory = [UIStackView new];
-      accessory.axis = UILayoutConstraintAxisHorizontal;
-      accessory.spacing = 10;
-      accessory.alignment = UIStackViewAlignmentCenter;
-      UIButton *remove = [UIButton buttonWithType:UIButtonTypeCustom];
-      [remove setImage:[UIImage systemImageNamed:@"trash"]
-              forState:UIControlStateNormal];
-      remove.tintColor = CDGrey(@"#fa777c");
-      remove.accessibilityIdentifier = plugin.pluginID;
-      [remove.widthAnchor constraintEqualToConstant:32].active = YES;
-      [remove.heightAnchor constraintEqualToConstant:32].active = YES;
-      [remove addTarget:self action:@selector(deleteAstral:)
-          forControlEvents:UIControlEventTouchUpInside];
-      [accessory addArrangedSubview:remove];
-      [accessory addArrangedSubview:
-          [self toggleOn:plugin.enabled enabled:YES
-              identifier:[@"astral:" stringByAppendingString:plugin.pluginID]]];
-      NSString *authors = plugin.authors.count
-          ? [plugin.authors componentsJoinedByString:@", "]
-          : @"unknown author";
-      NSString *sub = [NSString stringWithFormat:
-          @"%@\nby %@ · v%@ · Permissions: %@",
-          plugin.pluginDescription ?: @"", authors, plugin.version,
-          plugin.permissions.count
-              ? [plugin.permissions componentsJoinedByString:@", "]
-              : @"none declared"];
-      [views addObject:[self rowIcon:@"shippingbox" title:plugin.name
-                                  sub:sub value:nil accessory:accessory
-                               action:nil identifier:nil coming:NO
-                        cordzSection:NO]];
-    }
-    if (views.count)
-      [self.stack addArrangedSubview:[self cardWithRows:views]];
+  // Installed: imported plugins + enabled built-in mods, right here on
+  // the Plugins page (Dieu, beta.9). Real state only: imports come from
+  // CDAstral (cordz.astral.plugins), built-ins from cordz.mod.<id>.
+  NSMutableArray<UIView *(^)(void)> *installed =
+      [NSMutableArray array];
+  for (CDAstralPlugin *plugin in [CDAstral shared].plugins) {
+    if (![self matches:plugin.name] &&
+        ![self matches:plugin.pluginDescription])
+      continue;
+    [installed addObject:^UIView * {
+      return [self importedPluginRow:plugin];
+    }];
+  }
+  for (NSDictionary *mod in [CDData allMods]) {
+    if (![CDSettings.shared modEnabled:mod[@"id"]]) continue;
+    if (![self matches:mod[@"name"]] &&
+        ![self matches:mod[@"description"]])
+      continue;
+    [installed addObject:^UIView * { return [self modRow:mod]; }];
+  }
+  [self.stack addArrangedSubview:[self sectionLabel:@"Installed"]];
+  if (installed.count) {
+    UIStackView *card = [self cardStack];
+    [self scheduleBuilders:installed chunk:10 apply:^(UIView *row) {
+      [self appendRow:row toCardStack:card];
+    }];
+  } else if (self.query.length) {
+    [self note:@"No installed plugins match your search."];
+  } else {
+    [self note:@"No plugins installed yet. Get one from Marketplace, or "
+               @"import a plugin .zip or folder from Files."];
+    UIStackView *actions = [UIStackView new];
+    actions.axis = UILayoutConstraintAxisHorizontal;
+    actions.spacing = 10;
+    actions.distribution = UIStackViewDistributionFillEqually;
+    [actions addArrangedSubview:[self quickCard:@"Browse Marketplace"
+        icon:@"storefront" action:@selector(openPage:)
+        identifier:@"marketplace"]];
+    [actions addArrangedSubview:[self quickCard:@"Import Plugin"
+        icon:@"arrow.down.circle" action:@selector(importPlugin)
+        identifier:nil]];
+    [self.stack addArrangedSubview:actions];
   }
 
   [self.stack addArrangedSubview:[self sectionLabel:@"Built-in mods"]];
-  NSMutableArray *views = [NSMutableArray array];
   NSString *headerTitle = [NSString stringWithFormat:@"%lu built-in mods",
       (unsigned long)[CDData allMods].count];
   NSString *headerSub = [NSString stringWithFormat:
@@ -1106,27 +1328,32 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       (unsigned long)[CDData implementedCount],
       (unsigned long)[CDData partialCount],
       (unsigned long)[CDData comingCount]];
-  UIView *header = [self rowIcon:@"puzzlepiece.extension" title:headerTitle
-                             sub:headerSub value:nil
-                       accessory:[self chevron]
-                          action:@selector(toggleBuiltin)
-                      identifier:nil coming:NO cordzSection:NO];
-  [views addObject:header];
+  UIStackView *builtinCard = [self cardStack];
+  [self appendRow:[self rowIcon:@"puzzlepiece.extension"
+      title:headerTitle sub:headerSub value:nil
+      accessory:[self chevron] action:@selector(toggleBuiltin)
+      identifier:nil coming:NO cordzSection:NO]
+      toCardStack:builtinCard];
   BOOL expanded = self.builtinExpanded || self.query.length > 0;
   if (expanded) {
+    NSMutableArray<UIView *(^)(void)> *rows = [NSMutableArray array];
     for (NSDictionary *mod in [CDData allMods]) {
       if (![self matches:mod[@"name"]] &&
           ![self matches:mod[@"description"]])
         continue;
-      [views addObject:[self modRow:mod]];
+      [rows addObject:^UIView * { return [self modRow:mod]; }];
     }
-    if (views.count == 1)
-      [views addObject:[self rowIcon:@"magnifyingglass"
+    if (!rows.count)
+      [self appendRow:[self rowIcon:@"magnifyingglass"
           title:@"No built-in mods match your search" sub:nil value:nil
           accessory:nil action:nil identifier:nil coming:NO
-          cordzSection:NO]];
+          cordzSection:NO]
+          toCardStack:builtinCard];
+    else
+      [self scheduleBuilders:rows chunk:10 apply:^(UIView *row) {
+        [self appendRow:row toCardStack:builtinCard];
+      }];
   }
-  [self.stack addArrangedSubview:[self cardWithRows:views]];
 }
 
 - (void)toggleBuiltin {
@@ -1381,7 +1608,9 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   CDSettings.shared.themeName = name;
   [CDSettings.shared setModEnabled:![name isEqualToString:@"Discord"]
                              forID:@"client-theme"];
-  CDFeaturesApply();
+  // Live apply: Discord + Settings + cordz section recolor now,
+  // incrementally. No exit or relaunch needed, ever, for themes.
+  CDFeaturesApplyThemeNow();
   CDShowToast([NSString stringWithFormat:@"%@ applied", name]);
   [self rebuild];
 }
@@ -1391,6 +1620,60 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
       @"%@ is coming in a later beta. Imported astral packs will land "
       @"here with Apply / Applied, like themes.",
       sender.accessibilityIdentifier ?: @"That"]];
+}
+
+- (UIView *)themeRow:(NSArray<NSString *> *)theme
+              current:(NSString *)current {
+  BOOL isApplied = [current isEqualToString:theme[0]];
+  UIView *swatch = [UIView new];
+  swatch.backgroundColor = [CDSettings colorFromHex:theme[1]];
+  swatch.layer.cornerRadius = 10;
+  [swatch.widthAnchor constraintEqualToConstant:40].active = YES;
+  [swatch.heightAnchor constraintEqualToConstant:40].active = YES;
+  [swatch setContentHuggingPriority:UILayoutPriorityRequired
+                            forAxis:UILayoutConstraintAxisHorizontal];
+  UIStackView *rowInner = [UIStackView new];
+  rowInner.axis = UILayoutConstraintAxisHorizontal;
+  rowInner.spacing = 12;
+  rowInner.alignment = UIStackViewAlignmentCenter;
+  rowInner.translatesAutoresizingMaskIntoConstraints = NO;
+  UIView *row = [UIView new];
+  [row addSubview:rowInner];
+  [NSLayoutConstraint activateConstraints:@[
+    [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:8],
+    [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-8],
+    [rowInner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:16],
+    [rowInner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-16],
+    [row.heightAnchor constraintGreaterThanOrEqualToConstant:64],
+  ]];
+  [rowInner addArrangedSubview:swatch];
+  UIStackView *texts = [UIStackView new];
+  texts.axis = UILayoutConstraintAxisVertical;
+  texts.spacing = 2;
+  [texts setContentHuggingPriority:UILayoutPriorityDefaultLow
+                           forAxis:UILayoutConstraintAxisHorizontal];
+  [texts setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                         forAxis:UILayoutConstraintAxisHorizontal];
+  UILabel *nameLabel = [self label:theme[0] size:16.5
+                            weight:UIFontWeightRegular
+                             color:UIColor.whiteColor];
+  nameLabel.numberOfLines = 1;
+  nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+  [texts addArrangedSubview:nameLabel];
+  if (theme.count > 4) {
+    UILabel *authorLabel = [self label:theme[4] size:13.5
+                                weight:UIFontWeightRegular
+                                 color:CDMutedColor()];
+    authorLabel.numberOfLines = 1;
+    authorLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    [texts addArrangedSubview:authorLabel];
+  }
+  [rowInner addArrangedSubview:texts];
+  [rowInner addArrangedSubview:
+      [self applyButton:isApplied ? @"Applied" : @"Apply"
+                applied:isApplied identifier:theme[0]
+                 action:@selector(applyTheme:)]];
+  return row;
 }
 
 - (void)buildDesign {
@@ -1499,64 +1782,20 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   [self.stack addArrangedSubview:[self cardWithRows:rows]];
 
   [self.stack addArrangedSubview:[self sectionLabel:@"All themes"]];
-  NSMutableArray *themeRows = [NSMutableArray array];
+  NSMutableArray<UIView *(^)(void)> *themeBuilders =
+      [NSMutableArray array];
   for (NSArray<NSString *> *theme in [CDSettings themes]) {
     if (![self matches:theme[0]]) continue;
-    BOOL isApplied = [current isEqualToString:theme[0]];
-    UIView *swatch = [UIView new];
-    swatch.backgroundColor = [CDSettings colorFromHex:theme[1]];
-    swatch.layer.cornerRadius = 10;
-    [swatch.widthAnchor constraintEqualToConstant:40].active = YES;
-    [swatch.heightAnchor constraintEqualToConstant:40].active = YES;
-    [swatch setContentHuggingPriority:UILayoutPriorityRequired
-                              forAxis:UILayoutConstraintAxisHorizontal];
-    // Theme rows carry the theme colour swatch instead of an icon.
-    UIStackView *rowInner = [UIStackView new];
-    rowInner.axis = UILayoutConstraintAxisHorizontal;
-    rowInner.spacing = 12;
-    rowInner.alignment = UIStackViewAlignmentCenter;
-    rowInner.translatesAutoresizingMaskIntoConstraints = NO;
-    UIView *row = [UIView new];
-    [row addSubview:rowInner];
-    [NSLayoutConstraint activateConstraints:@[
-      [rowInner.topAnchor constraintEqualToAnchor:row.topAnchor constant:8],
-      [rowInner.bottomAnchor constraintEqualToAnchor:row.bottomAnchor constant:-8],
-      [rowInner.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:16],
-      [rowInner.trailingAnchor constraintEqualToAnchor:row.trailingAnchor constant:-16],
-      [row.heightAnchor constraintGreaterThanOrEqualToConstant:64],
-    ]];
-    [rowInner addArrangedSubview:swatch];
-    UIStackView *texts = [UIStackView new];
-    texts.axis = UILayoutConstraintAxisVertical;
-    texts.spacing = 2;
-    [texts setContentHuggingPriority:UILayoutPriorityDefaultLow
-                             forAxis:UILayoutConstraintAxisHorizontal];
-    [texts setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
-                                           forAxis:UILayoutConstraintAxisHorizontal];
-    UILabel *nameLabel = [self label:theme[0] size:16.5
-                              weight:UIFontWeightRegular
-                               color:UIColor.whiteColor];
-    nameLabel.numberOfLines = 1;
-    nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    [texts addArrangedSubview:nameLabel];
-    if (theme.count > 4) {
-      UILabel *authorLabel = [self label:theme[4] size:13.5
-                                  weight:UIFontWeightRegular
-                                   color:CDMutedColor()];
-      authorLabel.numberOfLines = 1;
-      authorLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-      [texts addArrangedSubview:authorLabel];
-    }
-    [rowInner addArrangedSubview:texts];
-    [rowInner addArrangedSubview:
-        [self applyButton:isApplied ? @"Applied" : @"Apply"
-                  applied:isApplied identifier:theme[0]
-                   action:@selector(applyTheme:)]];
-    [themeRows addObject:row];
+    [themeBuilders addObject:^UIView * {
+      return [self themeRow:theme current:current];
+    }];
   }
-  if (themeRows.count)
-    [self.stack addArrangedSubview:[self cardWithRows:themeRows]];
-  else
+  if (themeBuilders.count) {
+    UIStackView *themeCardStack = [self cardStack];
+    [self scheduleBuilders:themeBuilders chunk:8 apply:^(UIView *row) {
+      [self appendRow:row toCardStack:themeCardStack];
+    }];
+  } else
     [self note:@"No themes match your search."];
 }
 
@@ -1578,7 +1817,12 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [CDSettings.shared setModEnabled:on forID:modID];
     CDModsOnToggle(modID, on);
     CDFeaturesApply();
-    [self rebuild];
+    // Update just this card; rebuilding the whole grid per tap lagged.
+    [sender setTitle:on ? @"Installed" : @"Get"
+            forState:UIControlStateNormal];
+    sender.backgroundColor = on ? CDPressedColor() : CDBlurpleColor();
+    [sender setTitleColor:on ? CDGrey(@"#dbdee1") : UIColor.whiteColor
+                 forState:UIControlStateNormal];
   } else if ([identifier hasPrefix:@"theme:"]) {
     [self applyTheme:sender];
   }
@@ -1601,10 +1845,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     [inner.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:14],
     [inner.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-14],
   ]];
-  UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration
-      configurationWithPointSize:28 weight:UIFontWeightRegular];
   UIImageView *image = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:icon withConfiguration:config]];
+      initWithImage:CDSymbol(icon, 28, UIImageSymbolWeightRegular)];
   image.tintColor = UIColor.whiteColor;
   image.contentMode = UIViewContentModeScaleAspectFit;
   [image.widthAnchor constraintEqualToConstant:32].active = YES;
@@ -1648,24 +1890,44 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   return card;
 }
 
-- (void)addMarketGrid:(NSArray<UIView *> *)cards {
-  if (!cards.count) {
+- (void)addMarketGrid:(NSArray<UIView *(^)(void)> *)builders {
+  if (!builders.count) {
     [self note:@"No addons match your search."];
     return;
   }
-  for (NSUInteger i = 0; i < cards.count; i += 2) {
+  // Cards build in batches of 8 so opening Marketplace never freezes
+  // on 109 eagerly-built cards.
+  __block UIView *pending = nil;
+  __block BOOL hasPending = NO;
+  [self scheduleBuilders:builders chunk:8 apply:^(UIView *card) {
+    if (!hasPending) {
+      pending = card;
+      hasPending = YES;
+      return;
+    }
     UIStackView *row = [UIStackView new];
     row.axis = UILayoutConstraintAxisHorizontal;
     row.spacing = 10;
     row.distribution = UIStackViewDistributionFillEqually;
     row.alignment = UIStackViewAlignmentFill;
-    [row addArrangedSubview:cards[i]];
-    if (i + 1 < cards.count)
-      [row addArrangedSubview:cards[i + 1]];
-    else
-      [row addArrangedSubview:[UIView new]];
+    [row addArrangedSubview:pending];
+    [row addArrangedSubview:card];
     [self.stack addArrangedSubview:row];
-  }
+    pending = nil;
+    hasPending = NO;
+  } done:^{
+    if (!hasPending) return;
+    UIStackView *row = [UIStackView new];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.spacing = 10;
+    row.distribution = UIStackViewDistributionFillEqually;
+    row.alignment = UIStackViewAlignmentFill;
+    [row addArrangedSubview:pending];
+    [row addArrangedSubview:[UIView new]];
+    [self.stack addArrangedSubview:row];
+    pending = nil;
+    hasPending = NO;
+  }];
 }
 
 - (void)buildMarketplace {
@@ -1713,29 +1975,33 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   }
   [self.stack addArrangedSubview:chipScroll];
 
-  NSMutableArray *cards = [NSMutableArray array];
+  NSMutableArray<UIView *(^)(void)> *cards = [NSMutableArray array];
   if ([self.marketChip isEqualToString:@"Plugins"]) {
     for (NSDictionary *mod in [CDData allMods]) {
       if (![self matches:mod[@"name"]] &&
           ![self matches:mod[@"description"]])
         continue;
       BOOL usable = ![mod[@"status"] isEqualToString:@"coming"];
-      [cards addObject:[self marketCardIcon:mod[@"icon"] name:mod[@"name"]
-          desc:mod[@"description"]
-          identifier:[@"mod:" stringByAppendingString:mod[@"id"]]
-          installed:usable &&
-                    [CDSettings.shared modEnabled:mod[@"id"]]
-          coming:!usable]];
+      [cards addObject:^UIView * {
+        return [self marketCardIcon:mod[@"icon"] name:mod[@"name"]
+            desc:mod[@"description"]
+            identifier:[@"mod:" stringByAppendingString:mod[@"id"]]
+            installed:usable &&
+                      [CDSettings.shared modEnabled:mod[@"id"]]
+            coming:!usable];
+      }];
     }
   } else if ([self.marketChip isEqualToString:@"Themes"]) {
     for (NSArray<NSString *> *theme in [CDSettings themes]) {
       if (![self matches:theme[0]]) continue;
       NSString *desc = theme.count > 4 ? theme[4] : @"Cordz theme";
-      [cards addObject:[self marketCardIcon:@"paintpalette" name:theme[0]
-          desc:[desc stringByAppendingString:@". Applies right away."]
-          identifier:[@"theme:" stringByAppendingString:theme[0]]
-          installed:[CDSettings.shared.themeName isEqualToString:theme[0]]
-          coming:NO]];
+      [cards addObject:^UIView * {
+        return [self marketCardIcon:@"paintpalette" name:theme[0]
+            desc:[desc stringByAppendingString:@". Applies right away."]
+            identifier:[@"theme:" stringByAppendingString:theme[0]]
+            installed:[CDSettings.shared.themeName isEqualToString:theme[0]]
+            coming:NO];
+      }];
     }
   } else {
     NSDictionary *packs = @{
@@ -1772,8 +2038,10 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
     };
     for (NSArray *pack in packs[self.marketChip] ?: @[]) {
       if (![self matches:pack[1]]) continue;
-      [cards addObject:[self marketCardIcon:pack[0] name:pack[1]
-          desc:pack[2] identifier:nil installed:NO coming:YES]];
+      [cards addObject:^UIView * {
+        return [self marketCardIcon:pack[0] name:pack[1]
+            desc:pack[2] identifier:nil installed:NO coming:YES];
+      }];
     }
   }
   [self addMarketGrid:cards];
@@ -1817,11 +2085,8 @@ static UIColor *CDPressedColor(void) { return CDGrey(@"#3f4147"); }
   innerCircle.layer.cornerRadius = 22;
   innerCircle.translatesAutoresizingMaskIntoConstraints = NO;
   [outer addSubview:innerCircle];
-  UIImageSymbolConfiguration *checkConfig = [UIImageSymbolConfiguration
-      configurationWithPointSize:22 weight:UIFontWeightBold];
   UIImageView *check = [[UIImageView alloc]
-      initWithImage:[UIImage systemImageNamed:@"checkmark"
-                            withConfiguration:checkConfig]];
+      initWithImage:CDSymbol(@"checkmark", 22, UIImageSymbolWeightBold)];
   check.tintColor = UIColor.whiteColor;
   check.translatesAutoresizingMaskIntoConstraints = NO;
   [innerCircle addSubview:check];

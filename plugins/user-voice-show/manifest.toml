@@ -3,7 +3,7 @@
 id = "user-voice-show"
 name = "UserVoiceShow"
 description = "Coming: indicator when a user is in a voice channel."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "speaker.wave.2"

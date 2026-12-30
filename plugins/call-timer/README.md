@@ -4,7 +4,7 @@ Coming: a timer in voice calls.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `timer`
 - Permissions used: `ui.patch`
 

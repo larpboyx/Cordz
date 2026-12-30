@@ -4,7 +4,7 @@ Partial: returns to your channel after switching accounts.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `arrow.uturn.backward.circle`
 - Permissions used: `storage`, `ui.navigate`
 

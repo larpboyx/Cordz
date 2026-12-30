@@ -1,6 +1,6 @@
 #import "CDSettings.h"
 
-NSString *const CDVersion = @"1.0.0-beta.8";
+NSString *const CDVersion = @"1.0.0-beta.9";
 
 @implementation CDSettings
 
@@ -13,6 +13,20 @@ NSString *const CDVersion = @"1.0.0-beta.8";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.9" : @[
+      @{@"icon" : @"gearshape.fill",
+        @"title" : @"Opens inside Settings",
+        @"description" : @"Cordz pages now open inside Discord Settings like normal pages. Back or swipe back and you are right back on the full Settings list."},
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"Installed plugins, right there",
+        @"description" : @"The Plugins page now lists what you have installed at the top: imported plugins and built-in mods you turned on, with their toggles. No more digging."},
+      @{@"icon" : @"paintpalette.fill",
+        @"title" : @"Themes apply instantly",
+        @"description" : @"Pick a theme and it applies right away, everywhere, including the cordz section in Settings. No exiting Discord. It also loads faster when you open the app."},
+      @{@"icon" : @"bolt.fill",
+        @"title" : @"Pages open fast",
+        @"description" : @"Cordz pages used to build twice and freeze on long lists. Now they open right away and fill in as you scroll. Search is smoother too."},
+    ],
     @"1.0.0-beta.8" : @[
       @{@"icon" : @"bolt.fill",
         @"title" : @"Faster, plugins actually fire",
@@ -126,7 +140,10 @@ NSString *const CDVersion = @"1.0.0-beta.8";
 // themes below are palette ports only (original Cordz implementation,
 // no CSS or assets copied); credit names the BetterDiscord author.
 + (NSArray<NSArray<NSString *> *> *)themes {
-  return @[
+  static NSArray<NSArray<NSString *> *> *themes;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    themes = @[
     @[ @"Discord", @"#5865f2", @"#1a1a1e", @"#2c2c32",
        @"Discord default" ],
     @[ @"Cordz Pink", @"#ff6fb5", @"#0b0b10", @"#17161a", @"Cordz" ],
@@ -178,7 +195,9 @@ NSString *const CDVersion = @"1.0.0-beta.8";
        @"BetterDiscord theme by Goslopo" ],
     @[ @"system24", @"#5865f2", @"#171717", @"#222222",
        @"BetterDiscord theme by refact0r" ],
-  ];
+    ];
+  });
+  return themes;
 }
 
 - (NSString *)themeName {
@@ -217,7 +236,18 @@ static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
                          alpha:1];
 }
 
+- (BOOL)themeActive {
+  return [self modEnabled:@"client-theme"] &&
+      ![self.themeName isEqualToString:@"Discord"];
+}
+
 - (NSDictionary<NSString *, UIColor *> *)themePalette {
+  // Cached per theme name: palette building blended colors on every
+  // call, and menu rows ask for palette colors constantly.
+  static NSDictionary<NSString *, UIColor *> *cachedPalette;
+  static NSString *cachedName;
+  if (cachedPalette && [cachedName isEqualToString:self.themeName])
+    return cachedPalette;
   UIColor *accent = self.accentColor;
   UIColor *bg = self.backgroundColor;
   UIColor *card = self.cardColor;
@@ -227,19 +257,30 @@ static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
                               accent, 0.10);
   UIColor *text = CDBlend([CDSettings colorFromHex:@"#f2f3f5"], accent, 0.06);
   UIColor *muted = CDBlend([CDSettings colorFromHex:@"#b5bac1"], accent, 0.10);
-  return @{@"accent" : accent, @"bg" : bg, @"card" : card,
-           @"elevated" : elevated, @"text" : text, @"muted" : muted};
+  cachedPalette = @{@"accent" : accent, @"bg" : bg, @"card" : card,
+                    @"elevated" : elevated, @"text" : text,
+                    @"muted" : muted};
+  cachedName = [self.themeName copy];
+  return cachedPalette;
 }
 
 + (UIColor *)colorFromHex:(NSString *)hex {
+  // Beta 9: cached; this ran an NSScanner parse for every row color.
+  static NSMutableDictionary<NSString *, UIColor *> *cache;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+  UIColor *cached = cache[hex];
+  if (cached) return cached;
   NSString *clean = [hex stringByReplacingOccurrencesOfString:@"#"
                                                     withString:@""];
   unsigned int value = 0;
   [[NSScanner scannerWithString:clean] scanHexInt:&value];
-  return [UIColor colorWithRed:((value >> 16) & 0xff) / 255.0
-                         green:((value >> 8) & 0xff) / 255.0
-                          blue:(value & 0xff) / 255.0
-                         alpha:1];
+  UIColor *color = [UIColor colorWithRed:((value >> 16) & 0xff) / 255.0
+                                   green:((value >> 8) & 0xff) / 255.0
+                                    blue:(value & 0xff) / 255.0
+                                   alpha:1];
+  cache[hex] = color;
+  return color;
 }
 
 - (void)bumpCounter:(NSString *)name {
@@ -271,7 +312,11 @@ static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
 }
 
 + (void)cdOpenMenuPageButton:(UIButton *)sender {
-  [self cdOpenMenuPage:sender.accessibilityIdentifier];
+  // Object = the tapped row inside Discord Settings, so Cordz opens
+  // its page inside that Settings sheet, not a separate one.
+  [[NSNotificationCenter defaultCenter]
+      postNotificationName:@"cordz.openMenu" object:sender
+                  userInfo:@{@"page" : sender.accessibilityIdentifier ?: @""}];
 }
 
 - (void)resetAll {

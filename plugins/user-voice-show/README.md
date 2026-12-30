@@ -4,7 +4,7 @@ Coming: indicator when a user is in a voice channel.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `speaker.wave.2`
 - Permissions used: `ui.patch`
 

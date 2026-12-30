@@ -3,7 +3,7 @@
 id = "reply-timestamp"
 name = "ReplyTimestamp"
 description = "Coming: timestamp on replied-message previews."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "clock.arrow.circlepath"

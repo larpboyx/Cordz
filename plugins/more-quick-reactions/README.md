@@ -4,7 +4,7 @@ Partial: extra quick reactions bar over the composer.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `heart.circle.fill`
 - Permissions used: `ui.composer`
 

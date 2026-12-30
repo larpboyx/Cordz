@@ -4,7 +4,7 @@ Coming: server counts on folder labels in the rail.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `folder`
 - Permissions used: `ui.patch`
 

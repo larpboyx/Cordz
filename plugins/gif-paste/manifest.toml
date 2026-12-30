@@ -3,7 +3,7 @@
 id = "gif-paste"
 name = "GifPaste"
 description = "Coming: picking a GIF inserts its link instead of sending instantly."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "photo.on.rectangle"

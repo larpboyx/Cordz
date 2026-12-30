@@ -4,7 +4,7 @@ Partial: auto-mute and configure servers when you join.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `gearshape.2`
 - Permissions used: `discord.guilds`, `discord.api`
 

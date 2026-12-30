@@ -3,7 +3,7 @@
 id = "silent-typing"
 name = "SilentTyping"
 description = "Hide that you are typing. Account-risk note: client mods break Discord ToS."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 2
 status = "implemented"
 icon = "ellipsis.bubble.fill"

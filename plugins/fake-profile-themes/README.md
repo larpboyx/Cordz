@@ -4,7 +4,7 @@ Coming: profile colours encoded in bios, rendered for Cordz users.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `paintpalette.fill`
 - Permissions used: `ui.patch`
 

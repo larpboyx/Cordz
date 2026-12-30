@@ -4,7 +4,7 @@ Coming: hides friend and message request ping counts.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `bell.slash.fill`
 - Permissions used: `ui.patch`
 

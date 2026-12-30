@@ -3,7 +3,7 @@
 id = "blur-nsfw"
 name = "BlurNSFW"
 description = "Partial: blurs attachments in NSFW channels until tapped."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "partial"
 icon = "eye.trianglebadge.exclamationmark"

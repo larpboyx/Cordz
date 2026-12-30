@@ -3,7 +3,7 @@
 id = "copy-emoji-markdown"
 name = "CopyEmojiMarkdown"
 description = "Coming: copy emoji as formatted markdown text."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "doc.on.doc"

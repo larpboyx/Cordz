@@ -4,7 +4,7 @@ Partial: relationship data Cordz has cached. Gear opens it.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `person.2`
 - Permissions used: `discord.relationships`, `ui.dialogs`
 

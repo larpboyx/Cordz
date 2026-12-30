@@ -3,7 +3,7 @@
 id = "no-blocked-messages"
 name = "NoBlockedMessages"
 description = "Coming: hides blocked and ignored messages completely."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "coming"
 icon = "hand.raised.slash"

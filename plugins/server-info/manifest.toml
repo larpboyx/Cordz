@@ -3,7 +3,7 @@
 id = "server-info"
 name = "ServerInfo"
 description = "Partial: a proper server info page."
-version = "1.0.0-beta.8"
+version = "1.0.0-beta.9"
 tier = 1
 status = "partial"
 icon = "info.circle"

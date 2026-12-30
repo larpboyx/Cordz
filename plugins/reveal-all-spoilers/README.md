@@ -4,7 +4,7 @@ Coming: reveal every spoiler in a message at once.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `eye.fill`
 - Permissions used: `ui.patch`
 

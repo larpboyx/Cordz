@@ -4,7 +4,7 @@ Coming: hide servers from your server list. BetterDiscord idea by DevilBro.
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `eye.slash.fill`
 - Permissions used: `ui.patch`
 

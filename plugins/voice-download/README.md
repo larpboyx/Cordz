@@ -4,7 +4,7 @@ Coming: download voice messages to Files.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `arrow.down.circle`
 - Permissions used: `files.read`
 

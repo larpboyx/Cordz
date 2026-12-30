@@ -4,7 +4,7 @@ Coming: channel names read clean: capitalised, dashes and underscores become spa
 
 - Tier: 2
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `text.bubble.fill`
 - Permissions used: `ui.patch`
 

@@ -4,7 +4,7 @@ Coming: see who is typing in a channel from the list.
 
 - Tier: 1
 - Status: coming
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `text.bubble`
 - Permissions used: `events.gateway`, `ui.patch`
 

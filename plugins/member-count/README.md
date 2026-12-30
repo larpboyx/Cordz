@@ -4,7 +4,7 @@ Partial: online, total and in-voice counts for servers.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.8
+- Version: 1.0.0-beta.9
 - Icon: SF Symbol `person.3`
 - Permissions used: `discord.guilds`, `ui.insert`
 
