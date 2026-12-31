@@ -3,7 +3,7 @@
 id = "more-role-colors"
 name = "MoreRoleColors"
 description = "Partial: role colours on usernames in chat. BetterDiscord idea by DaddyBoard."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "partial"
 icon = "paintbrush.fill"

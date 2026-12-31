@@ -3,7 +3,7 @@
 id = "show-me-your-name"
 name = "ShowMeYourName"
 description = "Partial: (@username) next to nicknames in chat."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "partial"
 icon = "person.text.rectangle"

@@ -4,7 +4,7 @@ Partial: [TopRole] tag next to names in chat. BetterDiscord idea by DevilBro.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `tag`
 - Permissions used: `ui.patch`
 

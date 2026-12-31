@@ -4,7 +4,7 @@ Partial: dismisses DM call idle prompts when the button is found.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `phone.connection`
 - Permissions used: `ui.patch`
 

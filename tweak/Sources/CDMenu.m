@@ -180,7 +180,7 @@ static UIColor *CDPressedColor(void) {
 }
 @end
 
-@interface CDMenuViewController () <UIDocumentPickerDelegate, UITextFieldDelegate>
+@interface CDMenuViewController () <UIDocumentPickerDelegate, UITextFieldDelegate, UIColorPickerViewControllerDelegate>
 @property (nonatomic, copy) NSString *page;
 @property (nonatomic, strong) UIScrollView *scrollView;
 @property (nonatomic, strong) UIStackView *stack;
@@ -1449,6 +1449,10 @@ static UIColor *CDPressedColor(void) {
     [self applyImportedSettings:url];
     return;
   }
+  if ([self.pickerMode isEqualToString:@"theme"]) {
+    [self applyImportedTheme:url];
+    return;
+  }
   CDShowToast(@"Importing plugin...");
   [[CDAstral shared] importFromURL:url
       completion:^(CDAstralPlugin *plugin, NSString *errorMessage) {
@@ -1633,6 +1637,125 @@ static UIColor *CDPressedColor(void) {
   [self rebuild];
 }
 
+// Customize theme: pick an accent color, Cordz derives the rest of
+// the palette from it (Rust core) and applies live. Same behavior
+// shape as astral's on-phone Customize; original implementation.
+- (void)customizeTheme {
+  UIColorPickerViewController *picker = [UIColorPickerViewController new];
+  picker.delegate = self;
+  picker.supportsAlpha = NO;
+  picker.selectedColor = CDSettings.shared.accentColor;
+  picker.title = @"Theme accent";
+  [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)colorPickerViewControllerDidFinish:
+    (UIColorPickerViewController *)viewController {
+  CGFloat r, g, b, a;
+  if (![viewController.selectedColor getRed:&r green:&g blue:&b alpha:&a])
+    return;
+  NSString *hex = [NSString stringWithFormat:@"#%02x%02x%02x",
+      (int)round(r * 255), (int)round(g * 255), (int)round(b * 255)];
+  [CDSettings.shared setString:hex forKey:@"cordz.design.customAccent"];
+  // Keep the current surfaces unless the user imported their own.
+  if (![CDSettings.shared stringForKey:@"cordz.design.customBg"].length) {
+    [CDSettings.shared setString:@"#0b0b10" forKey:@"cordz.design.customBg"];
+    [CDSettings.shared setString:@"#17161a" forKey:@"cordz.design.customCard"];
+  }
+  CDSettings.shared.themeName = @"Custom";
+  [CDSettings.shared setModEnabled:YES forID:@"client-theme"];
+  CDFeaturesApplyThemeNow();
+  CDShowToast(@"Custom theme applied");
+  [self rebuild];
+}
+
+// Import Theme: a .css / .json / .toml theme file. Cordz reads its
+// color values (CSS variables, tint/accent keys, or plain hexes) and
+// builds a Custom theme from them. Remote @import-only files are
+// refused, nothing is downloaded.
+- (void)importTheme {
+  self.pickerMode = @"theme";
+  NSArray<UTType *> *types = @[ UTTypeData, UTTypeText, UTTypeJSON ];
+  UIDocumentPickerViewController *picker =
+      [[UIDocumentPickerViewController alloc]
+          initForOpeningContentTypes:types asCopy:YES];
+  picker.delegate = self;
+  picker.allowsMultipleSelection = NO;
+  [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)applyImportedTheme:(NSURL *)url {
+  BOOL scoped = [url startAccessingSecurityScopedResource];
+  NSString *text = [NSString stringWithContentsOfURL:url
+                                            encoding:NSUTF8StringEncoding
+                                               error:nil];
+  if (scoped) [url stopAccessingSecurityScopedResource];
+  if (!text.length) {
+    CDShowToast(@"That theme file could not be read");
+    return;
+  }
+  if ([text containsString:@"@import"] &&
+      ![text containsString:@"--"]) {
+    CDShowToast(@"That theme only imports a remote file. "
+                @"Download the full theme and import it instead.");
+    return;
+  }
+  // Named values first, in the order theme authors declare them.
+  NSArray<NSString *> *accentKeys = @[
+    @"--brand-experiment", @"--accent", @"accent", @"tint", @"--text-link" ];
+  NSArray<NSString *> *bgKeys = @[
+    @"--background-primary", @"--background", @"background" ];
+  NSArray<NSString *> *cardKeys = @[
+    @"--background-secondary", @"--background-tertiary", @"card",
+    @"--channeltextarea-background" ];
+  NSRegularExpression *hexRegex = [NSRegularExpression
+      regularExpressionWithPattern:@"#[0-9a-fA-F]{6}" options:0 error:nil];
+  NSString *(^valueForKeys)(NSArray<NSString *> *) =
+      ^NSString *(NSArray<NSString *> *keys) {
+    for (NSString *key in keys) {
+      NSRange keyRange = [text rangeOfString:key];
+      if (keyRange.location == NSNotFound) continue;
+      NSRange rest = NSMakeRange(NSMaxRange(keyRange),
+          MIN((NSUInteger)80, text.length - NSMaxRange(keyRange)));
+      NSTextCheckingResult *match =
+          [hexRegex firstMatchInString:text options:0 range:rest];
+      if (match) return [text substringWithRange:match.range];
+    }
+    return nil;
+  };
+  NSString *accent = valueForKeys(accentKeys);
+  NSString *bg = valueForKeys(bgKeys);
+  NSString *card = valueForKeys(cardKeys);
+  if (!accent) {
+    // Fall back to the first hex colors in the file.
+    NSMutableArray<NSString *> *hexes = [NSMutableArray array];
+    for (NSTextCheckingResult *match in
+         [hexRegex matchesInString:text options:0
+                             range:NSMakeRange(0, text.length)]) {
+      NSString *hex = [text substringWithRange:match.range];
+      if (![hexes containsObject:hex]) [hexes addObject:hex];
+      if (hexes.count >= 3) break;
+    }
+    if (hexes.count) accent = hexes[0];
+    if (hexes.count > 1 && !bg) bg = hexes[1];
+    if (hexes.count > 2 && !card) card = hexes[2];
+  }
+  if (!accent) {
+    CDShowToast(@"No colors found in that theme file");
+    return;
+  }
+  [CDSettings.shared setString:accent forKey:@"cordz.design.customAccent"];
+  [CDSettings.shared setString:bg ?: @"#0b0b10"
+                        forKey:@"cordz.design.customBg"];
+  [CDSettings.shared setString:card ?: @"#17161a"
+                        forKey:@"cordz.design.customCard"];
+  CDSettings.shared.themeName = @"Custom";
+  [CDSettings.shared setModEnabled:YES forID:@"client-theme"];
+  CDFeaturesApplyThemeNow();
+  CDShowToast(@"Imported theme applied");
+  [self rebuild];
+}
+
 - (void)designComing:(UIButton *)sender {
   [self note:[NSString stringWithFormat:
       @"%@ is coming in a later beta. Imported astral packs will land "
@@ -1697,7 +1820,7 @@ static UIColor *CDPressedColor(void) {
 - (void)buildDesign {
   [self topBar:@"Design"];
   UIButton *importButton = [self roundButton:@"arrow.down.circle"
-                                      action:@selector(designComing:)
+                                      action:@selector(importTheme)
                                   identifier:@"Import"];
   [self.stack addArrangedSubview:
       [self searchRow:@"Search design" roundButtons:@[ importButton ]]];
@@ -1772,11 +1895,13 @@ static UIColor *CDPressedColor(void) {
 
   NSMutableArray *rows = [NSMutableArray array];
   [rows addObject:[self rowIcon:@"paintpalette" title:@"Customize theme"
-      sub:nil value:nil accessory:nil action:@selector(designComing:)
-      identifier:@"Customize theme" coming:YES cordzSection:NO]];
+      sub:@"Pick an accent color. The rest of the theme follows it."
+      value:nil accessory:[self chevron] action:@selector(customizeTheme)
+      identifier:@"Customize theme" coming:NO cordzSection:NO]];
   [rows addObject:[self rowIcon:@"arrow.down.circle" title:@"Import Theme"
-      sub:nil value:nil accessory:nil action:@selector(designComing:)
-      identifier:@"Import Theme" coming:YES cordzSection:NO]];
+      sub:@"A .css, .json or .toml theme file from Files."
+      value:nil accessory:[self chevron] action:@selector(importTheme)
+      identifier:@"Import Theme" coming:NO cordzSection:NO]];
   [rows addObject:[self rowIcon:@"sun.max" title:@"Day and Night Themes"
       sub:@"Switches between your day and night themes."
       value:nil accessory:[self toggleOn:NO enabled:NO identifier:nil]

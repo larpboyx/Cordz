@@ -4,7 +4,7 @@ Partial: sending a GIF link puts it back in the composer instead.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `photo.on.rectangle`
 - Permissions used: `ui.patch`
 

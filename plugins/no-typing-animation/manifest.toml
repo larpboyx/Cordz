@@ -3,7 +3,7 @@
 id = "no-typing-animation"
 name = "NoTypingAnimation"
 description = "Typing indicator is hidden (typing events are dropped locally)."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "ellipsis"

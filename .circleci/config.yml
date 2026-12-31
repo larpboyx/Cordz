@@ -52,6 +52,12 @@ jobs:
       - run:
           name: Static checks
           command: python3 scripts/checks.py
+      - run:
+          name: Rust core tests
+          command: |
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo test --manifest-path rust/cordz-core/Cargo.toml
 
   build-ipa:
     macos:
@@ -103,6 +109,14 @@ jobs:
       - run:
           name: Fetch Pluto runtime source
           command: ./scripts/fetch-pluto.sh
+      - run:
+          name: Install Rust (core)
+          command: |
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            export PATH="$HOME/.cargo/bin:$PATH"
+            rustup target add aarch64-apple-ios
+            echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> "$BASH_ENV"
+            echo 'export CORDZ_REQUIRE_RUST=1' >> "$BASH_ENV"
       - run:
           name: gmake release
           command: |

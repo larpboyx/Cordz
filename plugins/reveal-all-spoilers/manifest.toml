@@ -3,7 +3,7 @@
 id = "reveal-all-spoilers"
 name = "RevealAllSpoilers"
 description = "Spoilers in messages are revealed automatically."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "eye.fill"

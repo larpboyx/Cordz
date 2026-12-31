@@ -1,6 +1,9 @@
 #import "CDSettings.h"
+#if CORDZ_HAS_RUST
+#import "CDCore.h"
+#endif
 
-NSString *const CDVersion = @"1.0.0-beta.11";
+NSString *const CDVersion = @"1.0.0-beta.12";
 
 @implementation CDSettings
 
@@ -13,6 +16,17 @@ NSString *const CDVersion = @"1.0.0-beta.11";
 
 + (NSDictionary<NSString *, NSArray<NSDictionary *> *> *)changelog {
   return @{
+    @"1.0.0-beta.12" : @[
+      @{@"icon" : @"puzzlepiece.extension.fill",
+        @"title" : @"Plugins, themes, settings like astral",
+        @"description" : @"Cordz now works the way astral does: plugins start and stop right away, themes apply live everywhere, and the cordz section stays put in Settings. Built clean-room, astral credited in the README."},
+      @{@"icon" : @"paintpalette.fill",
+        @"title" : @"Customize and import themes",
+        @"description" : @"Design > Customize theme: pick an accent color and the whole theme follows it. Import Theme reads a .css, .json or .toml theme file from Files and applies it right away."},
+      @{@"icon" : @"gearshape.fill",
+        @"title" : @"Rust core",
+        @"description" : @"Cordz core logic (themes, plugin lifecycle, catalog) now runs in Rust, with the menu and Discord hooks as the shell around it. Same look, steadier underneath."},
+    ],
     @"1.0.0-beta.11" : @[
       @{@"icon" : @"gearshape.fill",
         @"title" : @"Settings section fixed",
@@ -232,6 +246,18 @@ NSString *const CDVersion = @"1.0.0-beta.11";
 }
 
 - (NSArray<NSString *> *)currentTheme {
+  // Custom theme (Customize / Import Theme): accent/bg/card the user
+  // picked, stored under cordz.design.custom*. Palette derivation
+  // (Rust core) turns them into the full theme, astral-style: a small
+  // set of source colors, surfaces derived.
+  if ([self.themeName isEqualToString:@"Custom"]) {
+    NSString *accent = [self stringForKey:@"cordz.design.customAccent"];
+    NSString *bg = [self stringForKey:@"cordz.design.customBg"];
+    NSString *card = [self stringForKey:@"cordz.design.customCard"];
+    return @[ @"Custom", accent.length ? accent : @"#ff6fb5",
+              bg.length ? bg : @"#0b0b10", card.length ? card : @"#17161a",
+              @"Your theme" ];
+  }
   for (NSArray<NSString *> *theme in [CDSettings themes])
     if ([theme[0] isEqualToString:self.themeName]) return theme;
   return [CDSettings themes][0];
@@ -269,11 +295,41 @@ static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
   // call, and menu rows ask for palette colors constantly.
   static NSDictionary<NSString *, UIColor *> *cachedPalette;
   static NSString *cachedName;
-  if (cachedPalette && [cachedName isEqualToString:self.themeName])
+  NSString *cacheKey = [self.themeName isEqualToString:@"Custom"]
+      ? [NSString stringWithFormat:@"Custom:%@:%@:%@",
+            [self stringForKey:@"cordz.design.customAccent"],
+            [self stringForKey:@"cordz.design.customBg"],
+            [self stringForKey:@"cordz.design.customCard"]]
+      : self.themeName;
+  if (cachedPalette && [cachedName isEqualToString:cacheKey])
     return cachedPalette;
   UIColor *accent = self.accentColor;
   UIColor *bg = self.backgroundColor;
   UIColor *card = self.cardColor;
+#if CORDZ_HAS_RUST
+  // Palette resolution lives in the Rust core (rust/cordz-core);
+  // derivation is identical to the ObjC fallback below.
+  NSArray<NSString *> *row = [self currentTheme];
+  CDPalette palette;
+  if (row.count > 3 &&
+      cordz_theme_palette(row[1].UTF8String, row[2].UTF8String,
+                          row[3].UTF8String, &palette)) {
+    UIColor *(^fromARGB)(uint32_t) = ^UIColor *(uint32_t v) {
+      return [UIColor colorWithRed:((v >> 16) & 0xff) / 255.0
+                             green:((v >> 8) & 0xff) / 255.0
+                              blue:(v & 0xff) / 255.0
+                             alpha:((v >> 24) & 0xff) / 255.0];
+    };
+    cachedPalette = @{@"accent" : fromARGB(palette.accent),
+                      @"bg" : fromARGB(palette.bg),
+                      @"card" : fromARGB(palette.card),
+                      @"elevated" : fromARGB(palette.elevated),
+                      @"text" : fromARGB(palette.text),
+                      @"muted" : fromARGB(palette.muted)};
+    cachedName = [cacheKey copy];
+    return cachedPalette;
+  }
+#endif
   // Elevated sits above card, tinted toward the accent; text/muted stay
   // readable on every shipped palette (all are dark themes).
   UIColor *elevated = CDBlend(CDBlend(card, UIColor.whiteColor, 0.10),
@@ -283,7 +339,7 @@ static UIColor *CDBlend(UIColor *a, UIColor *b, CGFloat t) {
   cachedPalette = @{@"accent" : accent, @"bg" : bg, @"card" : card,
                     @"elevated" : elevated, @"text" : text,
                     @"muted" : muted};
-  cachedName = [self.themeName copy];
+  cachedName = [cacheKey copy];
   return cachedPalette;
 }
 

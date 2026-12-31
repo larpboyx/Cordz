@@ -3,7 +3,7 @@
 id = "loading-quotes"
 name = "LoadingQuotes"
 description = "Your quote pill when Discord comes to the front."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "quote.bubble"

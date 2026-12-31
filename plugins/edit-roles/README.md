@@ -4,7 +4,7 @@ Partial: rename roles locally with your own rules. BetterDiscord idea by DevilBr
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `person.badge.key`
 - Permissions used: `ui.patch`
 

@@ -3,7 +3,7 @@
 id = "role-members"
 name = "RoleMembers"
 description = "Members grouped by role. Gear or /roles."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "person.2.fill"

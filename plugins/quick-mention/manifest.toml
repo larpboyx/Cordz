@@ -3,7 +3,7 @@
 id = "quick-mention"
 name = "QuickMention"
 description = "Send /mention username to insert their mention in the composer."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "at"

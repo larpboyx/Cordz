@@ -3,7 +3,7 @@
 id = "user-messages-pronouns"
 name = "UserMessagesPronouns"
 description = "Partial: PronounDB pronouns next to names in chat."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "partial"
 icon = "person.wave.2"

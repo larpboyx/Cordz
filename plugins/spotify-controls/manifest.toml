@@ -3,7 +3,7 @@
 id = "spotify-controls"
 name = "SpotifyControls"
 description = "Partial: Now Playing pill from iOS system player; tap to insert. Presence while it plays."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "partial"
 icon = "music.note"

@@ -3,7 +3,7 @@
 id = "favorite-media"
 name = "FavoriteMedia"
 description = "Send /favmedia with a link to save it. /favmedia lists and inserts."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "heart"

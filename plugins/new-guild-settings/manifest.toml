@@ -3,7 +3,7 @@
 id = "new-guild-settings"
 name = "NewGuildSettings"
 description = "Servers you join are auto-muted with everyone/role pings off."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "gearshape.2"

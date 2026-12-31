@@ -4,7 +4,7 @@ Partial: Now Playing pill from iOS system player; tap to insert. Presence while 
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `music.note`
 - Permissions used: `gateway.send`, `ui.toasts`
 

@@ -3,7 +3,7 @@
 id = "hide-disabled-emojis"
 name = "HideDisabledEmojis"
 description = "Partial: unavailable and role-locked emoji removed from picker data."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "partial"
 icon = "face.smiling.inverse"

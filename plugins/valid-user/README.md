@@ -4,7 +4,7 @@ Partial: unknown-user mentions fixed from Cordz cache.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `person.crop.circle.badge.checkmark`
 - Permissions used: `ui.patch`
 

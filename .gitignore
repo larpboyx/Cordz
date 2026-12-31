@@ -6,3 +6,4 @@ tweak/.theos/
 tweak/vendor/
 theos/
 .DS_Store
+rust/cordz-core/target/

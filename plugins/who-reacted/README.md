@@ -4,11 +4,11 @@ Toast naming who reacted. Gear shows recent reactors.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `heart.circle`
 - Permissions used: `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.12. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View reactors.
 

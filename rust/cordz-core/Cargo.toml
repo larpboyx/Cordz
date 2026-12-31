@@ -1,0 +1,17 @@
+[package]
+name = "cordz-core"
+version = "0.1.0"
+edition = "2021"
+description = "Cordz core logic: plugin lifecycle, theme palette resolution, catalog/settings model. Original code; astral behavior studied as inspiration, no astral code used."
+license = "LicenseRef-Cordz-Undecided"
+
+[lib]
+name = "cordz_core"
+crate-type = ["staticlib", "rlib"]
+
+[profile.release]
+panic = "unwind"
+lto = true
+codegen-units = 1
+opt-level = 2
+strip = true

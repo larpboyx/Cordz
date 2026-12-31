@@ -3,7 +3,7 @@
 id = "usrbg"
 name = "USRBG"
 description = "Send /usrbg username to view their USRBG banner full size."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "photo.artframe"

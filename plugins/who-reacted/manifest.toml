@@ -3,7 +3,7 @@
 id = "who-reacted"
 name = "WhoReacted"
 description = "Toast naming who reacted. Gear shows recent reactors."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "heart.circle"

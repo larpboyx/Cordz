@@ -4,7 +4,7 @@ Partial: role colours on usernames in chat. BetterDiscord idea by DaddyBoard.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `paintbrush.fill`
 - Permissions used: `ui.patch`
 

@@ -3,7 +3,7 @@
 id = "add-attachments"
 name = "AddAttachments"
 description = "Send /addattachment to add a file to your last message."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "paperclip"

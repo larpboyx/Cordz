@@ -4,7 +4,7 @@ Partial: animated avatars load as GIFs so they keep animating.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `play.circle`
 - Permissions used: `ui.patch`
 

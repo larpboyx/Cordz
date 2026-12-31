@@ -3,7 +3,7 @@
 id = "no-reply-mention"
 name = "NoReplyMention"
 description = "Reply pings are off by default."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "bell.slash"

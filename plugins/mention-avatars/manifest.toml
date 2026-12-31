@@ -3,7 +3,7 @@
 id = "mention-avatars"
 name = "MentionAvatars"
 description = "Partial: avatar pill next to usernames Cordz recognises."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "partial"
 icon = "at.circle"

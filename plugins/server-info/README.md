@@ -4,11 +4,11 @@ Server info pill and gear page for the current server.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `info.circle`
 - Permissions used: `discord.guilds`, `ui.dialogs`
 
-Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.12. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: View server info.
 

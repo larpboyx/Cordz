@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0-beta.12
+
+- Cordz core is now Rust. New crate `rust/cordz-core` (original
+  code) owns plugin lifecycle/permissions/storage model, theme
+  palette resolution and color mapping, catalog counts and
+  settings-key rules, unit-tested with `cargo test`. The
+  Objective-C shell keeps UIKit/Phoenix integration and calls the
+  core through a panic-guarded C FFI for theme palette, plugin
+  enable/disable transitions, catalog counts and Diagnostics.
+  `scripts/build-rust.sh` builds `aarch64-apple-ios` and stages the
+  static library for the Theos link; CircleCI installs Rust, runs
+  `cargo test` in checks, and requires the core in IPA builds. A
+  machine without cargo still builds with identical ObjC fallbacks.
+- Plugins/themes/settings behavior matched to astral's, clean-room:
+  astral (astral.llc) credited in the README as inspiration, no
+  astral code used, Cordz is not a fork and not AGPL.
+- Design: Customize theme is real (accent color picker, palette
+  derived and applied live) and Import Theme reads .css/.json/.toml
+  theme files from Files (CSS variables / tint keys / hex values;
+  remote @import-only files refused, nothing downloaded).
+
 ## 1.0.0-beta.11
 
 - Fixed the cordz section in Discord Settings collapsing to icons

@@ -3,7 +3,7 @@
 id = "image-zoom"
 name = "ImageZoom"
 description = "Long-press an image, or send /zoom, for a full-screen viewer."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "magnifyingglass.circle"

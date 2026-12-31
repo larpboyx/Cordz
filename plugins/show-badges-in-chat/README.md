@@ -4,7 +4,7 @@ Partial: real profile badges as text tags next to names in chat. BetterDiscord i
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `rosette`
 - Permissions used: `ui.patch`
 

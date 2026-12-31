@@ -4,7 +4,7 @@ Partial: avatar pill next to usernames Cordz recognises.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `at.circle`
 - Permissions used: `ui.patch`
 

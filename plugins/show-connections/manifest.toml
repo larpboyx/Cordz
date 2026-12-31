@@ -3,7 +3,7 @@
 id = "show-connections"
 name = "ShowConnections"
 description = "Send /connections username to see connected accounts. Gear shows cached relationships."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "link.badge.plus"

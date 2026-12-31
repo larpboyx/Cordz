@@ -4,7 +4,7 @@ Partial: reply previews restored from Cordz cache when possible.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `arrowshape.turn.up.left.circle`
 - Permissions used: `ui.patch`
 

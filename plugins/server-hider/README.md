@@ -4,7 +4,7 @@ Partial: hide servers from your server list by name or ID. BetterDiscord idea by
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `eye.slash.fill`
 - Permissions used: `ui.patch`
 

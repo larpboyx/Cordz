@@ -3,7 +3,7 @@
 id = "text-replace"
 name = "TextReplace"
 description = "Replace text in your outgoing messages with your own rules."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "text.badge.checkmark"

@@ -4,11 +4,11 @@ Servers you join are auto-muted with everyone/role pings off.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `gearshape.2`
 - Permissions used: `discord.guilds`, `discord.api`
 
-Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.12. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

@@ -4,7 +4,7 @@ Partial: [in voice] next to names in chat.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `speaker.wave.2`
 - Permissions used: `ui.patch`
 

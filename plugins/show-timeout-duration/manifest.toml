@@ -3,7 +3,7 @@
 id = "show-timeout-duration"
 name = "ShowTimeoutDuration"
 description = "Partial: timeout time left next to names in chat."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "partial"
 icon = "hourglass"

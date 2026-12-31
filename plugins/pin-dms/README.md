@@ -4,11 +4,11 @@ Pinned DM bar. Tap it to open a pinned DM. /pindm username pins.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `pin`
 - Permissions used: `storage`, `ui.patch`
 
-Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.12. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 Gear settings: Pinned usernames, one per line.
 

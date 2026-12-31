@@ -1,5 +1,8 @@
 #import "CDAstral.h"
 #import "CDSettings.h"
+#if CORDZ_HAS_RUST
+#import "CDCore.h"
+#endif
 #import <zlib.h>
 
 // Runtime bridge, implemented in CDAstralRuntime.mm (Pluto) or stubbed there
@@ -355,30 +358,61 @@ static NSString *CDFindManifest(NSString *dir) {
   });
 }
 
+// Plugins actually running in this process. Persisted `enabled` alone
+// does not mean running (fresh launch), so lifecycle state derives
+// from this set, not the saved flag.
+static NSMutableSet<NSString *> *CDRunningPluginIDs(void) {
+  static NSMutableSet<NSString *> *ids;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ ids = [NSMutableSet set]; });
+  return ids;
+}
+
 - (void)setPlugin:(CDAstralPlugin *)plugin enabled:(BOOL)enabled {
+#if CORDZ_HAS_RUST
+  // Lifecycle transitions are decided by the Rust core state machine:
+  // disabled/failed -> starting -> running/failed, never half-enabled.
+  int state = [CDRunningPluginIDs() containsObject:plugin.pluginID]
+                  ? 2
+                  : (plugin.lastError.length ? 3 : 0);
+  if (cordz_plugin_transition(state, enabled ? 0 : 3) < 0 && enabled) {
+    // Already running: enabling again is a no-op, not a restart.
+    return;
+  }
+#endif
   plugin.enabled = enabled;
   [self save];
   if (enabled) {
     NSString *errorMessage = nil;
     if (!CDRuntimeStartPlugin(plugin, &errorMessage)) {
+#if CORDZ_HAS_RUST
+      (void)cordz_plugin_transition(1, 2); // starting -> failed
+#endif
       plugin.enabled = NO;
+      [CDRunningPluginIDs() removeObject:plugin.pluginID];
       plugin.lastError = errorMessage ?: @"unknown runtime error";
       [self save];
       [CDSettings.shared bumpCounter:@"astral.startFailed"];
       NSLog(@"[Cordz] astral plugin %@ failed: %@", plugin.pluginID,
             errorMessage);
     } else {
+#if CORDZ_HAS_RUST
+      (void)cordz_plugin_transition(1, 1); // starting -> running
+#endif
       plugin.lastError = nil;
+      [CDRunningPluginIDs() addObject:plugin.pluginID];
       [self save];
       [CDSettings.shared bumpCounter:@"astral.started"];
     }
   } else {
     CDRuntimeStopPlugin(plugin.pluginID);
+    [CDRunningPluginIDs() removeObject:plugin.pluginID];
   }
 }
 
 - (void)deletePlugin:(CDAstralPlugin *)plugin {
   CDRuntimeStopPlugin(plugin.pluginID);
+  [CDRunningPluginIDs() removeObject:plugin.pluginID];
   [NSFileManager.defaultManager removeItemAtPath:plugin.directory error:nil];
   [self.mutablePlugins removeObject:plugin];
   [self save];
@@ -399,6 +433,9 @@ static NSString *CDFindManifest(NSString *dir) {
          plugin.lastError.length
              ? [NSString stringWithFormat:@" FAILED: %@", plugin.lastError]
              : @""];
+#if CORDZ_HAS_RUST
+  [out appendFormat:@"Core: %s\n", cordz_core_version()];
+#endif
   [out appendString:CDRuntimeDiagnostics()];
   return out;
 }

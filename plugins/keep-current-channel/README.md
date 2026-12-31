@@ -4,7 +4,7 @@ Partial: returns to your last channel after relaunch.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `arrow.uturn.backward.circle`
 - Permissions used: `storage`, `ui.navigate`
 

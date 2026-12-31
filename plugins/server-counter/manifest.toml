@@ -3,7 +3,7 @@
 id = "server-counter"
 name = "ServerCounter"
 description = "How many servers you are in, with names. Gear or /servers."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "server.rack"

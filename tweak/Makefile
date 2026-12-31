@@ -61,7 +61,20 @@ PLUTO_CFLAGS := -DCORDZ_HAS_PLUTO=1 -I$(PLUTO_DIR)
 endif
 
 Cordz_FILES := $(shell find Sources -name '*.m' -o -name '*.mm' -o -name '*.x' | sort) $(PLUTO_FILES)
-Cordz_CFLAGS := -fobjc-arc -ISources $(PLUTO_CFLAGS)
+# Rust core (rust/cordz-core): scripts/build-rust.sh stages the static
+# library into vendor/rust when a Rust toolchain is available (CI
+# installs one). Without it the shell compiles its identical ObjC
+# fallback paths, so a machine with no Rust still builds.
+RUST_LIB := vendor/rust/libcordz_core.a
+ifeq ($(wildcard $(RUST_LIB)),)
+RUST_CFLAGS :=
+RUST_LDFLAGS :=
+else
+RUST_CFLAGS := -DCORDZ_HAS_RUST=1
+RUST_LDFLAGS := -Lvendor/rust -lcordz_core
+endif
+Cordz_CFLAGS := -fobjc-arc -ISources $(PLUTO_CFLAGS) $(RUST_CFLAGS)
+Cordz_LDFLAGS := $(RUST_LDFLAGS)
 Cordz_CCFLAGS := -std=c++17
 Cordz_FRAMEWORKS := UIKit QuartzCore UniformTypeIdentifiers AVFoundation AVKit MediaPlayer Security
 Cordz_LIBRARIES := z c++ sqlite3

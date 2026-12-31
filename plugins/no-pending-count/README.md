@@ -4,7 +4,7 @@ Partial: clears friend/message request badges on the tab bar.
 
 - Tier: 1
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `bell.slash.fill`
 - Permissions used: `ui.patch`
 

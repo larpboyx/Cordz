@@ -4,7 +4,7 @@ Partial: your Decor avatar decoration on your own profile surfaces.
 
 - Tier: 2
 - Status: partial
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `sparkles`
 - Permissions used: `network`, `ui.patch`
 

@@ -4,11 +4,11 @@ Send /savevoice to save the last voice message to Files.
 
 - Tier: 1
 - Status: implemented
-- Version: 1.0.0-beta.11
+- Version: 1.0.0-beta.12
 - Icon: SF Symbol `arrow.down.circle`
 - Permissions used: `files.read`
 
-Implemented in Cordz 1.0.0-beta.11. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
+Implemented in Cordz 1.0.0-beta.12. Toggle it in Cordz > Plugins; it defaults OFF like every Cordz mod.
 
 No gear settings; the toggle is the whole control.
 

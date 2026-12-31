@@ -52,6 +52,9 @@ echo "==> Cordz $MOD_VERSION on Discord $DISCORD_VERSION -> $OUT"
 if [ "${CORDZ_NO_PLUTO:-}" != "1" ]; then
   "$ROOT/scripts/fetch-pluto.sh"
 fi
+# Rust core: stages vendor/rust/libcordz_core.a when cargo is present;
+# exits 0 with the ObjC fallback when it is not.
+"$ROOT/scripts/build-rust.sh"
 
 echo "==> building tweak"
 export THEOS

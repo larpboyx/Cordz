@@ -3,7 +3,7 @@
 id = "typing-indicator"
 name = "TypingIndicator"
 description = "Toast when someone types in another channel."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "implemented"
 icon = "text.bubble"

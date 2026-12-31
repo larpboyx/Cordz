@@ -3,7 +3,7 @@
 id = "staff-tag"
 name = "StaffTag"
 description = "Partial: [owner]/[admin] tag next to names in chat. BetterDiscord idea by DevilBro."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "partial"
 icon = "crown.fill"

@@ -3,7 +3,7 @@
 id = "sticker-paste"
 name = "StickerPaste"
 description = "Partial: sending a sticker holds it instead of sending instantly."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 1
 status = "partial"
 icon = "face.smiling"

@@ -3,7 +3,7 @@
 id = "message-link-embeds"
 name = "MessageLinkEmbeds"
 description = "Preview pill for linked Discord messages."
-version = "1.0.0-beta.11"
+version = "1.0.0-beta.12"
 tier = 2
 status = "implemented"
 icon = "link.circle"

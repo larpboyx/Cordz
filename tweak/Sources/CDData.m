@@ -1,4 +1,7 @@
 #import "CDData.h"
+#if CORDZ_HAS_RUST
+#import "CDCore.h"
+#endif
 
 // Catalog generated from the Vencord/BetterDiscord port lists (feature
 // ideas only, original Cordz implementations, credit in README). Status
@@ -409,16 +412,54 @@
   return byID[modID];
 }
 
+#if CORDZ_HAS_RUST
+// One pass through the Rust core counter; unknown statuses land in
+// their own bucket and never inflate the implemented count.
++ (void)rustCounts:(int *)out {
+  NSMutableArray<NSString *> *statuses = [NSMutableArray array];
+  for (NSDictionary *mod in [self allMods])
+    [statuses addObject:mod[@"status"] ?: @"unknown"];
+  if (!cordz_catalog_counts([statuses componentsJoinedByString:@","].UTF8String,
+                            out)) {
+    out[0] = (int)([self implementedCountForTier:1] +
+                   [self implementedCountForTier:2]);
+    out[1] = (int)([self partialCountForTier:1] +
+                   [self partialCountForTier:2]);
+    out[2] = (int)([self comingCountForTier:1] +
+                   [self comingCountForTier:2]);
+    out[3] = 0;
+  }
+}
+#endif
+
 + (NSUInteger)implementedCount {
+#if CORDZ_HAS_RUST
+  int counts[4];
+  [self rustCounts:counts];
+  return (NSUInteger)counts[0];
+#else
   return [self implementedCountForTier:1] + [self implementedCountForTier:2];
+#endif
 }
 
 + (NSUInteger)partialCount {
+#if CORDZ_HAS_RUST
+  int counts[4];
+  [self rustCounts:counts];
+  return (NSUInteger)counts[1];
+#else
   return [self partialCountForTier:1] + [self partialCountForTier:2];
+#endif
 }
 
 + (NSUInteger)comingCount {
+#if CORDZ_HAS_RUST
+  int counts[4];
+  [self rustCounts:counts];
+  return (NSUInteger)counts[2];
+#else
   return [self comingCountForTier:1] + [self comingCountForTier:2];
+#endif
 }
 
 @end
